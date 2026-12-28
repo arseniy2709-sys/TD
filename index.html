@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Кибер-Панк Защита | Нео-Алматы 2187</title>
+<script src="https://cloudflare.com"></script>
 <style>
   :root {
     --bg-dark: #060812;
@@ -1387,7 +1388,7 @@ class CyberWorld {
           new THREE.Vector3(0, 0.15, 0)
         ]
       ];
-      platformCoords = [
+           platformCoords = [
         [-11, -12], [-5, -12], [1, -12], [7, -12], [12, -12],
         [12, -5], [12, 1], [12, 7], [12, 11],
 , [-1, 11], [-7, 11], [-10, 11],
@@ -1396,6 +1397,7 @@ class CyberWorld {
 , [6, 5],
 , [-4, 5], [-4, 1]
       ];
+ 
     }
 
     this.paths = rawPaths;
@@ -2188,7 +2190,7 @@ pathIndex !== null
 : Math.floor(Math.random() * this.world.paths.length);
 const path = this.world.paths[chosenPathIdx];
 const mesh = ModelFactory.createEnemyMesh(typeId);
-mesh.position.copy(path);
+mesh.position.copy(path[0]);
 this.world.scene.add(mesh);
 const enemy = {
 id: Math.random().toString(36).slice(2, 9),
@@ -2202,7 +2204,7 @@ reward: Math.round(cfg.reward * mode.rewardMult),
 lifeDamage: cfg.lifeDamage,
 pathIndex: chosenPathIdx,
 waypointIdx: 1,
-pos: path.clone(),
+pos: path[0].clone(),
 mesh,
 healTimer: cfg.healCooldown || 0,
 summonTimer: cfg.summonCooldown || 0,
@@ -2631,7 +2633,7 @@ break;
 }
 }
 // === КОНЕЦ ЧАСТИ 3 ===
-// ==================== 9. ГЛАВНЫЙ КОНТРОЛЛЕР ИГРЫ И UI ====================
+  // ==================== 9. ГЛАВНЫЙ КОНТРОЛЛЕР ИГРЫ И UI ====================
 class CyberDefenseGame {
   constructor() {
     this.canvas = document.getElementById('game-canvas');
@@ -2642,8 +2644,7 @@ class CyberDefenseGame {
     this.vfx = new VFXManager(this.world.scene);
     this.combat = new CombatEngine(this.world, this.vfx, this);
 
-    // Состояние текущей партии
-    this.state = 'menu'; // 'menu' | 'playing' | 'paused' | 'gameover'
+    this.state = 'menu';
     this.modeId = 'waves10';
     this.mapId = 'streets';
 
@@ -2654,19 +2655,16 @@ class CyberDefenseGame {
     this.kills = 0;
     this.gameSpeed = 1;
 
-    // Управление волнами
     this.waveActive = false;
     this.waveTimer = 5.0;
     this.spawnQueue = [];
     this.spawnCooldown = 0;
 
-    // Выбор игрока в HUD
     this.selectedTowerCard = null;
     this.selectedPlacedTower = null;
     this.pendingAbilityId = null;
-    this.abilityCooldowns = {}; // { id: remainingSec }
+    this.abilityCooldowns = {};
 
-    // Джойстик камеры и ввод
     this.joyVector = { x: 0, y: 0 };
     this.raycaster = new THREE.Raycaster();
     this.pointerDownPos = { x: 0, y: 0 };
@@ -2674,47 +2672,42 @@ class CyberDefenseGame {
 
     this.initUI();
     this.initControls();
-    this.world.buildMap(this.mapId); // фоновая карта в главном меню
+    this.world.buildMap(this.mapId);
 
     this.lastTime = performance.now();
     requestAnimationFrame((t) => this.loop(t));
   }
 
-  // ---- Инициализация интерфейса и кнопок ----
   initUI() {
-    // Выбор режима в главном меню
-    document.querySelectorAll('#mode-select .select-card').forEach(card => {
+    document.querySelectorAll('#mode-selector .select-card').forEach(card => {
       card.addEventListener('click', () => {
         audio.init();
         audio.playTone(520, 'sine', 0.08, 0.2);
-        document.querySelectorAll('#mode-select .select-card').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('#mode-selector .select-card').forEach(c => c.classList.remove('active'));
         card.classList.add('active');
         this.modeId = card.dataset.mode;
       });
     });
 
-    // Выбор карты в главном меню
-    document.querySelectorAll('#map-select .select-card').forEach(card => {
+    document.querySelectorAll('#map-selector .select-card').forEach(card => {
       card.addEventListener('click', () => {
         audio.init();
         audio.playTone(580, 'sine', 0.08, 0.2);
-        document.querySelectorAll('#map-select .select-card').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('#map-selector .select-card').forEach(c => c.classList.remove('active'));
         card.classList.add('active');
         this.mapId = card.dataset.map;
         this.world.buildMap(this.mapId);
       });
     });
 
-    // Кнопка "Начать оборону"
-    document.getElementById('btn-start-game').addEventListener('click', () => {
+    document.getElementById('btn-play').addEventListener('click', () => {
       audio.init();
       audio.playBuild();
       this.startNewGame(this.modeId, this.mapId);
     });
 
-    // Проверка наличия сохранения
     this.refreshContinueButton();
-    document.getElementById('btn-continue-game').addEventListener('click', () => {
+    document.getElementById('btn-continue').addEventListener('click', () => {
       audio.init();
       const saved = StorageManager.loadGame();
       if (saved) {
@@ -2723,21 +2716,19 @@ class CyberDefenseGame {
       }
     });
 
-    // Рекорды
     document.getElementById('btn-open-records').addEventListener('click', () => {
       audio.init();
       this.renderRecordsTable();
-      document.getElementById('records-screen').classList.remove('hidden');
+      document.getElementById('screen-records').classList.remove('hidden');
     });
     document.getElementById('btn-close-records').addEventListener('click', () => {
-      document.getElementById('records-screen').classList.add('hidden');
+      document.getElementById('screen-records').classList.add('hidden');
     });
     document.getElementById('btn-clear-records').addEventListener('click', () => {
       StorageManager.clearRecords();
       this.renderRecordsTable();
     });
 
-    // Настройки
     document.getElementById('set-sfx').value = this.settings.sfx;
     document.getElementById('set-bgm').value = this.settings.bgm;
     document.getElementById('set-quality').value = this.settings.quality;
@@ -2745,9 +2736,9 @@ class CyberDefenseGame {
 
     document.getElementById('btn-open-settings').addEventListener('click', () => {
       audio.init();
-      document.getElementById('settings-screen').classList.remove('hidden');
+      document.getElementById('screen-settings').classList.remove('hidden');
     });
-    document.getElementById('btn-save-settings').addEventListener('click', () => {
+    document.getElementById('btn-close-settings').addEventListener('click', () => {
       this.settings = {
         sfx: parseFloat(document.getElementById('set-sfx').value),
         bgm: parseFloat(document.getElementById('set-bgm').value),
@@ -2757,11 +2748,10 @@ class CyberDefenseGame {
       StorageManager.saveSettings(this.settings);
       audio.setVolumes(this.settings.sfx, this.settings.bgm);
       this.world.setQuality(this.settings.quality);
-      document.getElementById('settings-screen').classList.add('hidden');
+      document.getElementById('screen-settings').classList.add('hidden');
     });
 
-    // Кнопки верхнего HUD
-    document.getElementById('btn-next-wave').addEventListener('click', () => {
+    document.getElementById('btn-wave-now').addEventListener('click', () => {
       if (!this.waveActive && this.state === 'playing') {
         this.startNextWave();
       }
@@ -2780,26 +2770,23 @@ class CyberDefenseGame {
       }
     });
 
-    // Меню паузы
     document.getElementById('btn-resume').addEventListener('click', () => this.resumeGame());
     document.getElementById('btn-restart').addEventListener('click', () => {
-      document.getElementById('pause-screen').classList.add('hidden');
+      document.getElementById('screen-pause').classList.add('hidden');
       this.startNewGame(this.modeId, this.mapId);
     });
     document.getElementById('btn-to-menu').addEventListener('click', () => this.returnToMenu());
 
-    // Экран конца игры
-    document.getElementById('btn-end-restart').addEventListener('click', () => {
-      document.getElementById('end-screen').classList.add('hidden');
+    document.getElementById('btn-go-restart').addEventListener('click', () => {
+      document.getElementById('screen-gameover').classList.add('hidden');
       this.startNewGame(this.modeId, this.mapId);
     });
-    document.getElementById('btn-end-menu').addEventListener('click', () => {
-      document.getElementById('end-screen').classList.add('hidden');
+    document.getElementById('btn-go-menu').addEventListener('click', () => {
+      document.getElementById('screen-gameover').classList.add('hidden');
       this.returnToMenu();
     });
 
-    // Кнопки инспектора выбранной башни
-    document.getElementById('btn-insp-upgrade').addEventListener('click', () => {
+    document.getElementById('btn-upgrade-tower').addEventListener('click', () => {
       if (this.selectedPlacedTower) {
         this.combat.upgradeTower(this.selectedPlacedTower);
         this.updateInspectorUI();
@@ -2808,7 +2795,7 @@ class CyberDefenseGame {
       }
     });
 
-    document.getElementById('btn-insp-sell').addEventListener('click', () => {
+    document.getElementById('btn-sell-tower').addEventListener('click', () => {
       if (this.selectedPlacedTower) {
         this.combat.sellTower(this.selectedPlacedTower);
         this.deselectPlacedTower();
@@ -2817,7 +2804,7 @@ class CyberDefenseGame {
       }
     });
 
-    document.getElementById('btn-insp-close').addEventListener('click', () => {
+    document.getElementById('btn-close-insp').addEventListener('click', () => {
       this.deselectPlacedTower();
     });
 
@@ -2825,8 +2812,7 @@ class CyberDefenseGame {
   }
 
   buildBottomPanels() {
-    // Карточки 6 башен
-    const towerRow = document.getElementById('tower-cards-row');
+    const towerRow = document.getElementById('towers-bar');
     towerRow.innerHTML = '';
     Object.values(GAME_CONFIG.towers).forEach(t => {
       const card = document.createElement('div');
@@ -2846,7 +2832,6 @@ class CyberDefenseGame {
           this.selectedTowerCard = null;
         } else {
           this.selectedTowerCard = t.id;
-          // Если выбран вертолёт — сразу покупаем и запускаем в воздух
           if (t.id === 'heli') {
             if (this.tenge >= t.cost) {
               this.spendTenge(t.cost);
@@ -2868,8 +2853,7 @@ class CyberDefenseGame {
       towerRow.appendChild(card);
     });
 
-    // Карточки 5 спецспособностей
-    const abilRow = document.getElementById('ability-cards-row');
+    const abilRow = document.getElementById('abilities-bar');
     abilRow.innerHTML = '';
     GAME_CONFIG.abilities.forEach(ab => {
       const card = document.createElement('div');
@@ -2913,26 +2897,27 @@ class CyberDefenseGame {
     } else {
       this.spendTenge(ab.cost);
       this.abilityCooldowns[ab.id] = ab.cooldown;
-this.combat.triggerAbility(ab.id);
-this.showBanner(АКТИВИРОВАНО: ${ab.name.toUpperCase()}!);
-this.updateHUD();
-}
-}
-// ---- Управление камерой, джойстик и Raycaster ----
-initControls() {
-// 1. Виртуальный джойстик справа для вращения/наклона камеры
-const joyZone = document.getElementById('camera-joystick-zone');
-const joyKnob = document.getElementById('camera-joystick-knob');
-let joyTouchId = null;
-const handleJoyMove = (clientX, clientY) => {
-const rect = joyZone.getBoundingClientRect();
-const cx = rect.left + rect.width / 2;
-const cy = rect.top + rect.height / 2;
-const maxR = rect.width * 0.36;
-let dx = clientX - cx;
-let dy = clientY - cy;
-const dist = Math.hypot(dx, dy);
-if (dist > maxR) {
+      this.combat.triggerAbility(ab.id);
+      this.showBanner(`АКТИВИРОВАНО: ${ab.name.toUpperCase()}!`);
+      this.updateHUD();
+    }
+  }
+
+  initControls() {
+    const joyZone = document.getElementById('camera-joystick-zone');
+    const joyKnob = document.getElementById('camera-joystick-knob');
+    let joyTouchId = null;
+
+    const handleJoyMove = (clientX, clientY) => {
+      const rect = joyZone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxR = rect.width * 0.36;
+
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) {
 dx = (dx / dist) * maxR;
 dy = (dy / dist) * maxR;
 }
@@ -2965,7 +2950,6 @@ for (const t of e.changedTouches) {
 if (t.identifier === joyTouchId) resetJoy();
 }
 });
-// Поддержка мыши для джойстика на ПК
 let joyMouseDown = false;
 joyZone.addEventListener('mousedown', (e) => {
 joyMouseDown = true;
@@ -2980,7 +2964,6 @@ joyMouseDown = false;
 resetJoy();
 }
 });
-// 2. Взаимодействие с 3D-канвасом (тап/клик по платформам, зум, правая кнопка мыши)
 let isRightDrag = false;
 let lastMouse = { x: 0, y: 0 };
 this.canvas.addEventListener('mousedown', (e) => {
@@ -3011,12 +2994,10 @@ this.handleCanvasTap(e.clientX, e.clientY);
 }
 });
 this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-// Зум колёсиком мыши
 this.canvas.addEventListener('wheel', (e) => {
 e.preventDefault();
 this.world.zoomCamera(e.deltaY * 0.02);
 }, { passive: false });
-// Тач-события по 3D-сцене (тап и щипок двумя пальцами для зума)
 this.canvas.addEventListener('touchstart', (e) => {
 if (e.touches.length === 1) {
 this.pointerDownPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
@@ -3055,7 +3036,6 @@ const ndc = new THREE.Vector2(
 -((clientY - rect.top) / rect.height) * 2 + 1
 );
 this.raycaster.setFromCamera(ndc, this.world.camera);
-// 1. Если ожидается выбор точки для способности (Орбитальный удар / Чёрная дыра)
 if (this.pendingAbilityId) {
 const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const hitPoint = new THREE.Vector3();
@@ -3072,7 +3052,6 @@ this.pendingAbilityId = null;
 this.updateHUD();
 return;
 }
-// 2. Проверяем попадание по платформам
 const padMeshes = this.world.platforms.map(p => p.pad);
 const hits = this.raycaster.intersectObjects(padMeshes, false);
 if (hits.length > 0) {
@@ -3080,14 +3059,12 @@ const hitPad = hits[0].object;
 const platIdx = this.world.platforms.findIndex(p => p.pad === hitPad);
 const plat = this.world.platforms[platIdx];
 if (!plat) return;
-// Если платформа занята башней -> открываем инспектор апгрейда/продажи
 if (plat.occupied && plat.tower) {
 this.selectedTowerCard = null;
 this.selectPlacedTower(plat.tower);
 this.updateHUD();
 return;
 }
-// Если платформа свободна и выбрана башня для постройки
 if (!plat.occupied && this.selectedTowerCard) {
 const cfg = GAME_CONFIG.towers[this.selectedTowerCard];
 if (this.tenge >= cfg.cost) {
@@ -3105,7 +3082,6 @@ this.updateHUD();
 return;
 }
 }
-// 3. Проверяем клик по летающему вертолёту
 const heliTowers = this.combat.towers.filter(t => t.typeId === 'heli');
 for (const h of heliTowers) {
 const hHits = this.raycaster.intersectObject(h.mesh, true);
@@ -3116,7 +3092,6 @@ this.updateHUD();
 return;
 }
 }
-// Клик в пустое место снимает выделение
 this.deselectPlacedTower();
 }
 selectPlacedTower(tower) {
@@ -3144,7 +3119,7 @@ document.getElementById('insp-dmg').textContent = stats.damage;
 document.getElementById('insp-rng').textContent = stats.range;
 document.getElementById('insp-spd').textContent = ${stats.fireRate}/с;
 document.getElementById('insp-kills').textContent = t.kills;
-const btnUpg = document.getElementById('btn-insp-upgrade');
+const btnUpg = document.getElementById('btn-upgrade-tower');
 if (t.level >= 5) {
 btnUpg.textContent = 'МАКС. УРОВЕНЬ';
 btnUpg.disabled = true;
@@ -3152,9 +3127,8 @@ btnUpg.disabled = true;
 btnUpg.textContent = АПГРЕЙД (${upgCost}₸);
 btnUpg.disabled = this.tenge < upgCost;
 }
-document.getElementById('btn-insp-sell').textContent = ПРОДАТЬ (${sellVal}₸);
+document.getElementById('btn-sell-tower').textContent = ПРОДАТЬ (${sellVal}₸);
 }
-// ---- Старт, Пауза, Сохранения, Волны ----
 startNewGame(modeId, mapId) {
 this.modeId = modeId;
 this.mapId = mapId;
@@ -3175,7 +3149,7 @@ this.selectedTowerCard = null;
 this.deselectPlacedTower();
 document.getElementById('btn-speed').textContent = 'x1';
 document.getElementById('btn-speed').classList.remove('active-speed');
-document.getElementById('main-menu').classList.add('hidden');
+document.getElementById('screen-menu').classList.add('hidden');
 document.getElementById('hud-top').classList.remove('hidden');
 document.getElementById('hud-bottom').classList.remove('hidden');
 document.getElementById('camera-joystick-zone').classList.remove('hidden');
@@ -3221,7 +3195,7 @@ this.refreshContinueButton();
 }
 refreshContinueButton() {
 const saved = StorageManager.loadGame();
-const btn = document.getElementById('btn-continue-game');
+const btn = document.getElementById('btn-continue');
 if (saved) {
 btn.classList.remove('hidden');
 btn.textContent = ↻ ПРОДОЛЖИТЬ (ВОЛНА ${saved.wave});
@@ -3232,21 +3206,21 @@ btn.classList.add('hidden');
 pauseGame() {
 this.state = 'paused';
 this.autoSave();
-document.getElementById('pause-screen').classList.remove('hidden');
+document.getElementById('screen-pause').classList.remove('hidden');
 }
 resumeGame() {
-document.getElementById('pause-screen').classList.add('hidden');
+document.getElementById('screen-pause').classList.add('hidden');
 this.state = 'playing';
 this.lastTime = performance.now();
 }
 returnToMenu() {
 this.state = 'menu';
 this.deselectPlacedTower();
-document.getElementById('pause-screen').classList.add('hidden');
+document.getElementById('screen-pause').classList.add('hidden');
 document.getElementById('hud-top').classList.add('hidden');
 document.getElementById('hud-bottom').classList.add('hidden');
 document.getElementById('camera-joystick-zone').classList.add('hidden');
-document.getElementById('main-menu').classList.remove('hidden');
+document.getElementById('screen-menu').classList.remove('hidden');
 this.refreshContinueButton();
 }
 startNextWave() {
@@ -3266,10 +3240,8 @@ this.updateHUD();
 onWaveCompleted() {
 this.waveActive = false;
 this.waveTimer = 6.0;
-// Награда за волну в тенге
 const waveBonus = 60 + this.wave * 15;
 this.addTenge(waveBonus);
-// Повышение уровня игрока (открывает спецспособности до 6 уровня)
 if (this.level < GAME_CONFIG.maxPlayerLevel) {
 const nextLvl = Math.min(GAME_CONFIG.maxPlayerLevel, 1 + Math.floor(this.wave / 2));
 if (nextLvl > this.level) {
@@ -3289,7 +3261,6 @@ wave: this.wave,
 kills: this.kills,
 won: false
 });
-// Проверка победы в конечных режимах
 if (this.modeId !== 'endless' && this.wave >= mode.maxWaves) {
 this.endGame(true);
 return;
@@ -3331,20 +3302,22 @@ wave: this.wave,
 kills: this.kills,
 won: isVictory
 });
-const titleEl = document.getElementById('end-title');
-const descEl = document.getElementById('end-desc');
+const titleEl = document.getElementById('go-title');
+const descEl = document.getElementById('go-desc');
+const statsEl = document.getElementById('go-stats');
 if (isVictory) {
 titleEl.textContent = 'ПОБЕДА! НЕО-АЛМАТЫ СПАСЁН!';
 titleEl.style.color = 'var(--green)';
-descEl.textContent = Армия корпорации «Дум Индастриз» разгромлена! Пройдено волн: ${this.wave}. Уничтожено врагов: ${this.kills}.;
+descEl.textContent = Армия корпорации «Дум Индастриз» разгромлена!;
 audio.playVictory();
 } else {
 titleEl.textContent = 'ПОРАЖЕНИЕ! ЯДРО РАЗРУШЕНО';
 titleEl.style.color = 'var(--red)';
-descEl.textContent = Энергореактор «Тенгри» пал на волне ${this.wave}. Уничтожено врагов: ${this.kills}.;
+descEl.textContent = Энергореактор «Тенгри» пал под натиском врага.;
 audio.playDefeat();
 }
-document.getElementById('end-screen').classList.remove('hidden');
+statsEl.textContent = Пройдено волн: ${this.wave} | Уничтожено врагов: ${this.kills};
+document.getElementById('screen-gameover').classList.remove('hidden');
 }
 getMapName(id) {
 if (id === 'streets') return 'Неоновые улицы';
@@ -3352,7 +3325,7 @@ if (id === 'industrial') return 'Промзона';
 return 'Ядро Тенгри';
 }
 renderRecordsTable() {
-const tbody = document.getElementById('records-body');
+const tbody = document.getElementById('records-tbody');
 const records = StorageManager.getRecords();
 if (records.length === 0) {
 tbody.innerHTML = 'Пока нет записей в архиве';
@@ -3370,31 +3343,28 @@ clearTimeout(this.bannerTimeout);
 this.bannerTimeout = setTimeout(() => el.classList.remove('show'), 2600);
 }
 updateHUD() {
-document.getElementById('hud-tenge').textContent = this.tenge;
-document.getElementById('hud-lives').textContent = this.lives;
-document.getElementById('hud-level').textContent = this.level;
+document.getElementById('ui-tenge').textContent = this.tenge;
+document.getElementById('ui-lives').textContent = this.lives;
+document.getElementById('ui-level').textContent = this.level;
 const mode = GAME_CONFIG.modes[this.modeId];
 const maxW = mode.maxWaves === Infinity ? '∞' : mode.maxWaves;
-document.getElementById('hud-wave').textContent = ${this.wave}/${maxW};
-const timerPill = document.getElementById('hud-timer-pill');
-const nextBtn = document.getElementById('btn-next-wave');
+document.getElementById('ui-wave').textContent = ${this.wave}/${maxW};
+const timerEl = document.getElementById('ui-timer');
+const nextBtn = document.getElementById('btn-wave-now');
 if (this.waveActive) {
-timerPill.classList.add('hidden');
+timerEl.textContent = 'БОЙ';
 nextBtn.classList.add('hidden');
 } else {
-timerPill.classList.remove('hidden');
+timerEl.textContent = ${Math.max(0, this.waveTimer).toFixed(1)}с;
 nextBtn.classList.remove('hidden');
-document.getElementById('hud-timer').textContent = ${Math.max(0, this.waveTimer).toFixed(1)}с;
 }
-// Обновление карточек башен
-document.querySelectorAll('#tower-cards-row .tower-card').forEach(card => {
+document.querySelectorAll('#towers-bar .tower-card').forEach(card => {
 const id = card.dataset.tower;
 const cfg = GAME_CONFIG.towers[id];
 card.classList.toggle('selected', this.selectedTowerCard === id);
 card.classList.toggle('cant-afford', this.tenge < cfg.cost);
 });
-// Обновление карточек способностей
-document.querySelectorAll('#ability-cards-row .ability-card').forEach(card => {
+document.querySelectorAll('#abilities-bar .ability-card').forEach(card => {
 const id = card.dataset.ability;
 const ab = GAME_CONFIG.abilities.find(a => a.id === id);
 const locked = this.level < ab.unlockLvl;
@@ -3410,13 +3380,11 @@ overlay.classList.add('hidden');
 }
 });
 }
-// ---- Основной игровой цикл ----
 loop(now) {
 requestAnimationFrame((t) => this.loop(t));
 const rawDt = Math.min(0.05, (now - this.lastTime) / 1000);
 this.lastTime = now;
 const elapsedSec = now * 0.001;
-// Вращение камеры виртуальным джойстиком
 if (Math.abs(this.joyVector.x) > 0.05 || Math.abs(this.joyVector.y) > 0.05) {
 this.world.rotateCamera(
 this.joyVector.x * rawDt * 2.1 * this.settings.sens,
@@ -3424,7 +3392,6 @@ this.joyVector.y * rawDt * 1.4 * this.settings.sens
 );
 }
 if (this.state === 'menu') {
-// Плавный облёт камеры в главном меню
 this.world.rotateCamera(-rawDt * 0.14, 0);
 this.world.animateEnvironment(rawDt, elapsedSec, false);
 this.world.renderer.render(this.world.scene, this.world.camera);
@@ -3432,7 +3399,6 @@ return;
 }
 if (this.state === 'playing') {
 const dt = rawDt * this.gameSpeed;
-// Кулдауны способностей
 let hudDirty = false;
 for (const ab of GAME_CONFIG.abilities) {
 if ((this.abilityCooldowns[ab.id] || 0) > 0) {
@@ -3440,7 +3406,6 @@ this.abilityCooldowns[ab.id] = Math.max(0, this.abilityCooldowns[ab.id] - dt);
 hudDirty = true;
 }
 }
-// Логика волн и спавна
 if (!this.waveActive) {
 this.waveTimer -= dt;
 hudDirty = true;
@@ -3453,7 +3418,6 @@ this.spawnCooldown -= dt;
 if (this.spawnCooldown <= 0) {
 const nextEnemyType = this.spawnQueue.shift();
 this.combat.spawnEnemy(nextEnemyType, this.wave);
-// Интервал между врагами уменьшается на поздних волнах
 this.spawnCooldown = Math.max(0.32, 1.05 - this.wave * 0.02);
 }
 } else if (this.combat.enemies.length === 0) {
@@ -3468,7 +3432,6 @@ if (hudDirty) this.updateHUD();
 this.world.renderer.render(this.world.scene, this.world.camera);
 }
 }
-// Запуск приложения после загрузки DOM
 window.addEventListener('DOMContentLoaded', () => {
 window.game = new CyberDefenseGame();
 });
