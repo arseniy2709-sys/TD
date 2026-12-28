@@ -1,0 +1,3474 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Кибер-Панк Защита | Нео-Алматы 2187</title>
+<style>
+  :root {
+    --bg-dark: #060812;
+    --panel-bg: rgba(10, 15, 32, 0.88);
+    --cyan: #00f3ff;
+    --magenta: #ff007f;
+    --yellow: #ffe600;
+    --green: #00ff88;
+    --red: #ff2a4b;
+    --purple: #9d00ff;
+    --text-main: #e2f1ff;
+    --text-dim: #7a92b8;
+    --border-glow: 0 0 12px rgba(0, 243, 255, 0.45);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    font-family: 'Segoe UI', 'Roboto', 'Courier New', monospace;
+  }
+
+  body, html {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+  }
+
+  #game-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    display: block;
+  }
+
+  /* Сканлайн эффект поверх экрана */
+  .scanlines {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(
+      rgba(18, 16, 16, 0) 50%, 
+      rgba(0, 0, 0, 0.22) 50%
+    );
+    background-size: 100% 4px;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  /* Общие кнопки и рамки */
+  .cyber-btn {
+    background: linear-gradient(135deg, rgba(0, 243, 255, 0.14), rgba(255, 0, 127, 0.14));
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    cursor: pointer;
+    position: relative;
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+    transition: all 0.18s ease;
+    box-shadow: var(--border-glow);
+  }
+
+  .cyber-btn:hover:not(:disabled) {
+    background: var(--cyan);
+    color: #050814;
+    box-shadow: 0 0 20px var(--cyan);
+    transform: translateY(-1px);
+  }
+
+  .cyber-btn:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+
+  .cyber-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    border-color: #445;
+    color: #667;
+    box-shadow: none;
+  }
+
+  .cyber-btn.magenta {
+    border-color: var(--magenta);
+    color: var(--magenta);
+    box-shadow: 0 0 12px rgba(255, 0, 127, 0.4);
+  }
+
+  .cyber-btn.magenta:hover:not(:disabled) {
+    background: var(--magenta);
+    color: #fff;
+    box-shadow: 0 0 20px var(--magenta);
+  }
+
+  .cyber-btn.yellow {
+    border-color: var(--yellow);
+    color: var(--yellow);
+    box-shadow: 0 0 12px rgba(255, 230, 0, 0.4);
+  }
+
+  .cyber-btn.yellow:hover:not(:disabled) {
+    background: var(--yellow);
+    color: #050814;
+  }
+
+  /* Модальные окна и главное меню */
+  .overlay-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: radial-gradient(circle at center, rgba(12, 20, 48, 0.88) 0%, rgba(4, 6, 15, 0.97) 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    backdrop-filter: blur(6px);
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  .menu-container {
+    width: 100%;
+    max-width: 820px;
+    background: var(--panel-bg);
+    border: 1px solid var(--cyan);
+    box-shadow: 0 0 35px rgba(0, 243, 255, 0.25), inset 0 0 25px rgba(255, 0, 127, 0.12);
+    padding: 24px;
+    clip-path: polygon(20px 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%, 0 20px);
+    max-height: 92vh;
+    overflow-y: auto;
+  }
+
+  .game-title {
+    text-align: center;
+    font-size: clamp(24px, 5vw, 44px);
+    font-weight: 900;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    background: linear-gradient(90deg, var(--cyan), #fff, var(--magenta));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 0 20px rgba(0, 243, 255, 0.4);
+    margin-bottom: 4px;
+  }
+
+  .game-subtitle {
+    text-align: center;
+    font-size: 13px;
+    color: var(--yellow);
+    letter-spacing: 2px;
+    margin-bottom: 20px;
+    text-transform: uppercase;
+  }
+
+  .section-label {
+    font-size: 13px;
+    color: var(--cyan);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin: 14px 0 8px;
+    border-left: 3px solid var(--magenta);
+    padding-left: 8px;
+  }
+
+  .grid-select {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px;
+  }
+
+  .select-card {
+    background: rgba(8, 14, 30, 0.9);
+    border: 1px solid rgba(0, 243, 255, 0.3);
+    padding: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .select-card:hover {
+    border-color: var(--cyan);
+    background: rgba(0, 243, 255, 0.08);
+  }
+
+  .select-card.active {
+    border: 2px solid var(--magenta);
+    background: rgba(255, 0, 127, 0.14);
+    box-shadow: 0 0 15px rgba(255, 0, 127, 0.4);
+  }
+
+  .select-card h4 {
+    font-size: 15px;
+    color: #fff;
+    margin-bottom: 4px;
+  }
+
+  .select-card p {
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 1.3;
+  }
+
+  .badge {
+    display: inline-block;
+    font-size: 10px;
+    padding: 2px 6px;
+    margin-top: 6px;
+    text-transform: uppercase;
+    font-weight: bold;
+    border-radius: 2px;
+  }
+  .badge.easy { background: rgba(0, 255, 136, 0.2); color: var(--green); border: 1px solid var(--green); }
+  .badge.med { background: rgba(255, 230, 0, 0.2); color: var(--yellow); border: 1px solid var(--yellow); }
+  .badge.hard { background: rgba(255, 42, 75, 0.2); color: var(--red); border: 1px solid var(--red); }
+  .badge.inf { background: rgba(157, 0, 255, 0.25); color: #d580ff; border: 1px solid var(--purple); }
+
+  .menu-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+    margin-top: 22px;
+  }
+
+  /* Верхняя панель HUD */
+  #hud-top {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background: linear-gradient(180deg, rgba(5, 9, 22, 0.94) 0%, rgba(5, 9, 22, 0.65) 100%);
+    border-bottom: 1px solid rgba(0, 243, 255, 0.35);
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  .hud-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .stat-pill {
+    background: rgba(12, 20, 42, 0.85);
+    border: 1px solid rgba(0, 243, 255, 0.4);
+    padding: 5px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  }
+
+  .stat-pill.tenge { border-color: var(--yellow); color: var(--yellow); }
+  .stat-pill.lives { border-color: var(--red); color: var(--red); }
+  .stat-pill.level { border-color: var(--green); color: var(--green); }
+  .stat-pill.wave { border-color: var(--cyan); color: var(--cyan); }
+
+  .hud-controls {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .hud-mini-btn {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  .hud-mini-btn.active-speed {
+    background: var(--yellow);
+    color: #050814;
+    border-color: var(--yellow);
+  }
+
+  /* Уведомления / баннеры волн и босса */
+  #banner-notify {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 25;
+    padding: 8px 22px;
+    background: rgba(10, 15, 35, 0.9);
+    border: 1px solid var(--magenta);
+    color: #fff;
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    box-shadow: 0 0 20px rgba(255, 0, 127, 0.5);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    text-align: center;
+  }
+
+  #banner-notify.show {
+    opacity: 1;
+  }
+
+  /* Нижняя панель башен и способностей */
+  #hud-bottom {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+    background: linear-gradient(0deg, rgba(5, 9, 22, 0.96) 0%, rgba(5, 9, 22, 0.72) 100%);
+    border-top: 1px solid rgba(0, 243, 255, 0.35);
+    pointer-events: auto;
+  }
+
+  .bottom-row {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    justify-content: flex-start;
+  }
+
+  @media (min-width: 900px) {
+    .bottom-row {
+      justify-content: center;
+    }
+  }
+
+  .tower-card, .ability-card {
+    flex: 0 0 auto;
+    min-width: 94px;
+    background: rgba(12, 20, 44, 0.92);
+    border: 1px solid rgba(0, 243, 255, 0.45);
+    padding: 6px 8px;
+    cursor: pointer;
+    text-align: center;
+    position: relative;
+    transition: all 0.15s;
+  }
+
+  .tower-card.selected {
+    border: 2px solid var(--yellow);
+    background: rgba(255, 230, 0, 0.16);
+    box-shadow: 0 0 14px rgba(255, 230, 0, 0.5);
+  }
+
+  .tower-card.cant-afford {
+    opacity: 0.5;
+  }
+
+  .card-icon {
+    font-size: 18px;
+    margin-bottom: 2px;
+  }
+
+  .card-name {
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    white-space: nowrap;
+  }
+
+  .card-cost {
+    font-size: 11px;
+    color: var(--yellow);
+    font-weight: 800;
+  }
+
+  .ability-card {
+    border-color: rgba(255, 0, 127, 0.55);
+    min-width: 88px;
+  }
+
+  .ability-card.locked {
+    opacity: 0.42;
+    border-color: #445;
+    cursor: not-allowed;
+  }
+
+  .ability-card.active-target {
+    border: 2px solid var(--cyan);
+    box-shadow: 0 0 16px var(--cyan);
+    background: rgba(0, 243, 255, 0.2);
+  }
+
+  .cd-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(4, 6, 15, 0.82);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 900;
+    color: var(--cyan);
+  }
+
+  /* Панель инспектора выбранной башни */
+  #tower-inspector {
+    position: fixed;
+    left: 12px;
+    bottom: 145px;
+    z-index: 25;
+    width: 260px;
+    background: var(--panel-bg);
+    border: 1px solid var(--yellow);
+box-shadow: 0 0 20px rgba(255, 230, 0, 0.3);
+padding: 12px;
+clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+}
+#tower-inspector h3 {
+font-size: 14px;
+color: var(--yellow);
+margin-bottom: 6px;
+display: flex;
+justify-content: space-between;
+}
+.insp-stat {
+font-size: 12px;
+color: var(--text-main);
+margin: 3px 0;
+display: flex;
+justify-content: space-between;
+}
+.insp-actions {
+display: flex;
+gap: 8px;
+margin-top: 10px;
+}
+.insp-actions button {
+flex: 1;
+padding: 7px 6px;
+font-size: 11px;
+}
+/* Виртуальный джойстик камеры справа (для мобильных и ПК) */
+#camera-joystick-zone {
+position: fixed;
+right: 18px;
+bottom: 155px;
+width: 110px;
+height: 110px;
+border-radius: 50%;
+background: radial-gradient(circle, rgba(0, 243, 255, 0.12), rgba(0, 243, 255, 0.03));
+border: 2px dashed rgba(0, 243, 255, 0.45);
+z-index: 22;
+display: flex;
+align-items: center;
+justify-content: center;
+touch-action: none;
+}
+#camera-joystick-knob {
+width: 44px;
+height: 44px;
+border-radius: 50%;
+background: radial-gradient(circle, var(--cyan), rgba(0, 120, 255, 0.7));
+box-shadow: 0 0 15px var(--cyan);
+pointer-events: none;
+transform: translate(0px, 0px);
+}
+.joy-label {
+position: absolute;
+bottom: -18px;
+font-size: 10px;
+color: var(--cyan);
+text-transform: uppercase;
+letter-spacing: 1px;
+pointer-events: none;
+}
+/* Таблица рекордов и настройки */
+.records-table {
+width: 100%;
+border-collapse: collapse;
+margin-top: 10px;
+font-size: 13px;
+}
+.records-table th, .records-table td {
+border: 1px solid rgba(0, 243, 255, 0.25);
+padding: 8px;
+text-align: left;
+}
+.records-table th {
+background: rgba(0, 243, 255, 0.12);
+color: var(--cyan);
+}
+.setting-row {
+display: flex;
+justify-content: space-between;
+align-items: center;
+padding: 10px 0;
+border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+font-size: 14px;
+}
+input[type="range"] {
+accent-color: var(--cyan);
+width: 140px;
+}
+
+
+ВОЛНА 1 НАЧАЛАСЬ
+₸450
+♥20
+УР.1
+ВОЛНА1/10
+⏱5.0с
+
+
+⚡ СТАРТ
+x1
+❚❚
+
+ОБЗОР
+Оруженосец
+Ур. 1/5
+
+Урон:15
+Радиус:7.0
+Скорость:2.0/с
+Убийств:0
+
+АПГРЕЙД (100₸)
+ПРОДАТЬ (50₸)
+✕
+
+КИБЕР-ПАНК ЗАЩИТА
+НЕО-АЛМАТЫ // 2187 // ЗАЩИТА ЯДРА «ТЕНГРИ»
+1. Выберите режим операции
+
+
+10 ВОЛН
+Быстрая зачистка периметра от авангарда корпорации.
+Лёгкий
+
+
+25 ВОЛН
+Полномасштабный штурм с тяжёлой бронетехникой.
+Средний
+
+
+50 ВОЛН
+Тотальная осада Нео-Алматы и элитные отряды Дуум Индастриз.
+Сложный
+
+
+БЕСКОНЕЧНЫЙ
+Волны не кончаются. Босс каждые 50 волн. Рекорд сохраняется.
+Выживание
+
+2. Выберите сектор обороны (Карта)
+
+
+НЕОНОВЫЕ УЛИЦЫ
+Прямой центральный проспект Нео-Алматы. Идеально для перекрёстного огня.
+Лёгкая карта
+
+
+ПРОМЗОНА
+Резкие повороты и две ветки маршрута сквозь заводы кибернетики.
+Средняя карта
+
+
+ЯДРО ТЕНГРИ
+Спиральный путь вокруг главного реактора. Минимум времени на ошибку.
+Сложная карта
+
+▶ НАЧАТЬ ОБОРОНУ
+↻ ПРОДОЛЖИТЬ СОХРАНЕНИЕ
+🏆 РЕКОРДЫ
+⚙ НАСТРОЙКИ
+
+
+СИСТЕМА НА ПАУЗЕ
+Оборона Ядра «Тенгри» приостановлена. Прогресс автоматически сохранён.
+▶ ПРОДОЛЖИТЬ
+↻ НАЧАТЬ ЗАНОВО
+⌂ В ГЛАВНОЕ МЕНЮ
+
+
+НАСТРОЙКИ СИСТЕМЫ
+
+Звуковые эффекты (SFX)
+
+
+
+Фоновый кибер-эмбиент
+
+
+
+Качество графики (Тени/Частицы)
+
+Высокое
+Оптимизированное (Мобильные)
+
+
+
+Чувствительность камеры
+
+
+
+СОХРАНИТЬ И ЗАКРЫТЬ
+
+
+АРХИВ РЕКОРДОВ НЕО-АЛМАТЫ
+
+Режим / Карта	Макс. Волна	Убито врагов	Статус
+
+СБРОСИТЬ АРХИВ
+ЗАКРЫТЬ
+
+
+ПОБЕДА!
+↻ ИГРАТЬ СНОВА
+⌂ ГЛАВНОЕ МЕНЮ
+
+
+/**
+• ============================================================================
+• КИБЕР-ПАНК ЗАЩИТА (НЕО-АЛМАТЫ 2187)
+• Полная 3D Tower Defence игра на Three.js + WebAudio API
+• ============================================================================
+*/
+// ==================== 1. КОНФИГУРАЦИЯ БАЛАНСА И СУЩНОСТЕЙ ====================
+const GAME_CONFIG = {
+startTenge: 450,
+startLives: 20,
+maxPlayerLevel: 6,
+sellRefundRatio: 0.5,
+modes: {
+waves10: { id: 'waves10', name: '10 волн', maxWaves: 10, hpMult: 0.9, rewardMult: 1.1 },
+waves25: { id: 'waves25', name: '25 волн', maxWaves: 25, hpMult: 1.15, rewardMult: 1.0 },
+waves50: { id: 'waves50', name: '50 волн', maxWaves: 50, hpMult: 1.45, rewardMult: 0.95 },
+endless: { id: 'endless', name: 'Бесконечный', maxWaves: Infinity, hpMult: 1.2, rewardMult: 1.0 }
+},
+towers: {
+squire: {
+id: 'squire',
+name: 'Оруженосец',
+fullName: 'Оруженосец с голо-пистолетом',
+icon: '🔫',
+cost: 100,
+upgradeBase: 85,
+damage: 16,
+range: 7.5,
+fireRate: 2.6, // выстрелов в сек
+color: 0x00f3ff,
+type: 'single',
+desc: 'Дешёвый боец с высокой скорострельностью.'
+},
+sniper: {
+id: 'sniper',
+name: 'Снайпер',
+fullName: 'Снайпер с голо-винтовкой',
+icon: '🎯',
+cost: 220,
+upgradeBase: 180,
+damage: 115,
+range: 17.5,
+fireRate: 0.55,
+color: 0xff007f,
+type: 'sniper',
+desc: 'Огромная дальность и критический урон по одной цели.'
+},
+mortar: {
+id: 'mortar',
+name: 'Мортира',
+fullName: 'Мортира из будущего',
+icon: '💣',
+cost: 260,
+upgradeBase: 210,
+damage: 65,
+splashRadius: 3.6,
+range: 12.0,
+fireRate: 0.7,
+color: 0xffe600,
+type: 'aoe',
+desc: 'Плазменные снаряды с мощным уроном по площади.'
+},
+heli: {
+id: 'heli',
+name: 'Вертолёт',
+fullName: 'Штурмовой кибер-вертолёт',
+icon: '🚁',
+cost: 350,
+upgradeBase: 270,
+damage: 24,
+range: 9.5,
+fireRate: 3.4,
+color: 0x00ff88,
+type: 'flying',
+desc: 'Патрулирует всю карту по воздуху, не занимая платформу.'
+},
+hulk: {
+id: 'hulk',
+name: 'Халк',
+fullName: 'Кибер-Халк (Таран)',
+icon: '🦾',
+cost: 300,
+upgradeBase: 240,
+damage: 140,
+range: 9.0,
+fireRate: 0.22, // перезарядка рывка ~4.5 сек
+color: 0x9d00ff,
+type: 'ram',
+desc: 'Выбегает на дорогу и сносит всех врагов на пути.'
+},
+tesla: {
+id: 'tesla',
+name: 'Тесла',
+fullName: 'Тесла-башня',
+icon: '⚡',
+cost: 320,
+upgradeBase: 250,
+damage: 38,
+chainCount: 3,
+range: 8.8,
+fireRate: 1.25,
+color: 0x4df0ff,
+type: 'chain',
+desc: 'Бьёт цепной молнией сразу по нескольким целям.'
+}
+},
+enemies: {
+scout: {
+id: 'scout',
+name: 'Дрон-разведчик',
+hp: 45,
+speed: 5.2,
+reward: 14,
+lifeDamage: 1,
+armor: 0,
+color: 0x00f3ff,
+scale: 0.75
+},
+infantry: {
+id: 'infantry',
+name: 'Кибер-пехотинец',
+hp: 110,
+speed: 3.1,
+reward: 22,
+lifeDamage: 1,
+armor: 0.05,
+color: 0xff5500,
+scale: 1.0
+},
+spider: {
+id: 'spider',
+name: 'Мех-паук',
+hp: 290,
+speed: 2.4,
+reward: 42,
+lifeDamage: 1,
+armor: 0.25,
+color: 0xffe600,
+scale: 1.25
+},
+exo: {
+id: 'exo',
+name: 'Штурмовик-экзо',
+hp: 680,
+speed: 1.55,
+reward: 75,
+lifeDamage: 1,
+armor: 0.35,
+color: 0xff0055,
+scale: 1.45
+},
+kamikaze: {
+id: 'kamikaze',
+name: 'Дрон-камикадзе',
+hp: 75,
+speed: 6.4,
+reward: 28,
+lifeDamage: 3,
+armor: 0,
+color: 0xff1133,
+scale: 0.85
+},
+mage: {
+id: 'mage',
+name: 'Кибер-маг',
+hp: 180,
+speed: 2.6,
+reward: 50,
+lifeDamage: 1,
+armor: 0.1,
+healAmount: 25,
+healRadius: 4.5,
+healCooldown: 2.5,
+color: 0x00ff88,
+scale: 1.05
+},
+boss: {
+id: 'boss',
+name: 'Доктор Дум',
+hp: 4800,
+speed: 1.15,
+reward: 650,
+lifeDamage: 10,
+armor: 0.4,
+summonCooldown: 6.5,
+color: 0xb800ff,
+scale: 2.2
+}
+},
+abilities: [
+{
+id: 'orbital',
+name: 'Орбитальный удар',
+icon: '☄️',
+unlockLvl: 2,
+cost: 150,
+cooldown: 22,
+radius: 5.5,
+damage: 450,
+needsTarget: true,
+desc: 'Лазерный залп со спутника по выбранной точке.'
+},
+{
+id: 'cryo',
+name: 'Криозаморозка',
+icon: '❄️',
+unlockLvl: 3,
+cost: 120,
+cooldown: 25,
+duration: 5.0,
+needsTarget: false,
+desc: 'Замораживает всех врагов на карте на 5 секунд.'
+},
+{
+id: 'overdrive',
+name: 'Перегрузка сети',
+icon: '🔋',
+unlockLvl: 4,
+cost: 180,
+cooldown: 30,
+duration: 10.0,
+needsTarget: false,
+desc: 'Удваивает урон всех башен на 10 секунд.'
+},
+{
+id: 'shield',
+name: 'Энергощит базы',
+icon: '🛡️',
+unlockLvl: 5,
+cost: 200,
+cooldown: 35,
+duration: 8.0,
+needsTarget: false,
+desc: 'Делает Ядро «Тенгри» неуязвимым на 8 секунд.'
+},
+{
+id: 'blackhole',
+name: 'Чёрная дыра',
+icon: '🌀',
+unlockLvl: 6,
+cost: 280,
+cooldown: 40,
+radius: 6.5,
+duration: 4.5,
+dps: 160,
+needsTarget: true,
+desc: 'Создаёт сингулярность, стягивающую и сжигающую врагов.'
+}
+]
+};
+// ==================== 2. ЗВУКОВОЙ СИНТЕЗАТОР (WEBAUDIO API) ====================
+class CyberAudio {
+constructor() {
+this.ctx = null;
+this.sfxGain = null;
+this.bgmGain = null;
+this.sfxVolume = 0.6;
+this.bgmVolume = 0.35;
+this.bgmTimer = null;
+this.step = 0;
+}
+init() {
+if (this.ctx) {
+if (this.ctx.state === 'suspended') this.ctx.resume();
+return;
+}
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+this.ctx = new AudioCtx();
+this.sfxGain = this.ctx.createGain();
+this.sfxGain.gain.value = this.sfxVolume;
+this.sfxGain.connect(this.ctx.destination);
+this.bgmGain = this.ctx.createGain();
+this.bgmGain.gain.value = this.bgmVolume * 0.25;
+this.bgmGain.connect(this.ctx.destination);
+this.startAmbient();
+}
+setVolumes(sfx, bgm) {
+this.sfxVolume = sfx;
+this.bgmVolume = bgm;
+if (this.sfxGain) this.sfxGain.gain.value = sfx;
+if (this.bgmGain) this.bgmGain.gain.value = bgm * 0.25;
+}
+playTone(freq, type, duration, vol = 0.4, slideTo = null) {
+if (!this.ctx || this.sfxVolume <= 0.01) return;
+const now = this.ctx.currentTime;
+const osc = this.ctx.createOscillator();
+const gain = this.ctx.createGain();
+osc.type = type;
+osc.frequency.setValueAtTime(freq, now);
+if (slideTo) {
+osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+}
+gain.gain.setValueAtTime(vol, now);
+gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+osc.connect(gain);
+gain.connect(this.sfxGain);
+osc.start(now);
+osc.stop(now + duration);
+}
+playNoise(duration, filterFreq = 800, vol = 0.5) {
+if (!this.ctx || this.sfxVolume <= 0.01) return;
+const bufferSize = this.ctx.sampleRate * duration;
+const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+const data = buffer.getChannelData(0);
+for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+const noise = this.ctx.createBufferSource();
+noise.buffer = buffer;
+const filter = this.ctx.createBiquadFilter();
+filter.type = 'lowpass';
+filter.frequency.setValueAtTime(filterFreq, this.ctx.currentTime);
+filter.frequency.exponentialRampToValueAtTime(80, this.ctx.currentTime + duration);
+const gain = this.ctx.createGain();
+gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+noise.connect(filter);
+filter.connect(gain);
+gain.connect(this.sfxGain);
+noise.start();
+}
+playShoot(towerType) {
+switch (towerType) {
+case 'squire':
+this.playTone(880, 'square', 0.09, 0.22, 240);
+break;
+case 'sniper':
+this.playTone(1400, 'sawtooth', 0.25, 0.35, 110);
+this.playNoise(0.14, 2200, 0.25);
+break;
+case 'mortar':
+this.playTone(220, 'triangle', 0.22, 0.35, 65);
+break;
+case 'heli':
+this.playTone(620, 'sawtooth', 0.07, 0.18, 190);
+break;
+case 'tesla':
+this.playTone(1250, 'sawtooth', 0.16, 0.28, 380);
+this.playTone(1850, 'square', 0.12, 0.18, 520);
+break;
+case 'ram':
+this.playTone(150, 'sawtooth', 0.35, 0.4, 55);
+break;
+}
+}
+playExplosion(big = false) {
+this.playNoise(big ? 0.65 : 0.32, big ? 950 : 600, big ? 0.6 : 0.35);
+this.playTone(big ? 110 : 140, 'sine', big ? 0.5 : 0.25, 0.45, 30);
+}
+playBuild() {
+this.playTone(320, 'sine', 0.12, 0.3, 640);
+setTimeout(() => this.playTone(640, 'triangle', 0.16, 0.3, 960), 80);
+}
+playUpgrade() {
+this.playTone(440, 'triangle', 0.1, 0.3, 660);
+setTimeout(() => this.playTone(660, 'triangle', 0.1, 0.3, 880), 70);
+setTimeout(() => this.playTone(880, 'sine', 0.2, 0.35, 1320), 140);
+}
+playAbility(id) {
+if (id === 'orbital') {
+this.playTone(1800, 'sawtooth', 0.6, 0.45, 90);
+setTimeout(() => this.playExplosion(true), 250);
+} else if (id === 'cryo') {
+this.playTone(1400, 'sine', 0.55, 0.35, 420);
+} else if (id === 'overdrive') {
+this.playTone(300, 'sawtooth', 0.45, 0.35, 1200);
+} else if (id === 'shield') {
+this.playTone(260, 'sine', 0.5, 0.4, 520);
+} else if (id === 'blackhole') {
+this.playTone(190, 'sawtooth', 0.85, 0.45, 42);
+}
+}
+playVictory() {
+const notes = [523.25, 659.25, 783.99, 1046.5];
+notes.forEach((n, i) => {
+setTimeout(() => this.playTone(n, 'triangle', 0.35, 0.4), i * 130);
+});
+}
+playDefeat() {
+const notes = [330, 293.66, 246.94, 185];
+notes.forEach((n, i) => {
+setTimeout(() => this.playTone(n, 'sawtooth', 0.4, 0.4), i * 180);
+});
+}
+startAmbient() {
+if (this.bgmTimer) return;
+// Мрачный киберпанк-бас арпеджио (D minor / Phrygian)
+const bassLine = [73.42, 73.42, 87.31, 73.42, 98.00, 87.31, 77.78, 65.41];
+this.bgmTimer = setInterval(() => {
+if (!this.ctx || this.ctx.state !== 'running' || this.bgmVolume <= 0.01) return;
+const now = this.ctx.currentTime;
+const freq = bassLine[this.step % bassLine.length];
+this.step++;
+const osc = this.ctx.createOscillator();
+const filter = this.ctx.createBiquadFilter();
+const gain = this.ctx.createGain();
+osc.type = 'sawtooth';
+osc.frequency.setValueAtTime(freq, now);
+filter.type = 'lowpass';
+filter.frequency.setValueAtTime(260, now);
+filter.frequency.exponentialRampToValueAtTime(95, now + 0.32);
+gain.gain.setValueAtTime(0.35, now);
+gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+osc.connect(filter);
+filter.connect(gain);
+gain.connect(this.bgmGain);
+osc.start(now);
+osc.stop(now + 0.36);
+}, 380);
+}
+}
+const audio = new CyberAudio();
+// ==================== 3. ХРАНИЛИЩЕ ПРОГРЕССА И РЕКОРДОВ ====================
+const StorageManager = {
+SAVE_KEY: 'cyberpunk_td_save_v1',
+RECORDS_KEY: 'cyberpunk_td_records_v1',
+SETTINGS_KEY: 'cyberpunk_td_settings_v1',
+saveGame(state) {
+try {
+localStorage.setItem(this.SAVE_KEY, JSON.stringify(state));
+} catch (e) {
+console.warn('Ошибка сохранения:', e);
+}
+},
+loadGame() {
+try {
+const raw = localStorage.getItem(this.SAVE_KEY);
+return raw ? JSON.parse(raw) : null;
+} catch (e) {
+return null;
+}
+},
+clearSave() {
+localStorage.removeItem(this.SAVE_KEY);
+},
+saveRecord(entry) {
+const list = this.getRecords();
+const key = ${entry.mode}_${entry.map};
+const existing = list.find(r => r.key === key);
+if (!existing) {
+list.push({ key, ...entry });
+} else {
+if (entry.wave > existing.wave) existing.wave = entry.wave;
+if (entry.kills > existing.kills) existing.kills = entry.kills;
+if (entry.won) existing.won = true;
+}
+localStorage.setItem(this.RECORDS_KEY, JSON.stringify(list));
+},
+getRecords() {
+try {
+const raw = localStorage.getItem(this.RECORDS_KEY);
+return raw ? JSON.parse(raw) : [];
+} catch (e) {
+return [];
+}
+},
+clearRecords() {
+localStorage.removeItem(this.RECORDS_KEY);
+},
+saveSettings(s) {
+localStorage.setItem(this.SETTINGS_KEY, JSON.stringify(s));
+},
+loadSettings() {
+try {
+const raw = localStorage.getItem(this.SETTINGS_KEY);
+return raw ? JSON.parse(raw) : { sfx: 0.6, bgm: 0.35, quality: 'high', sens: 1.0 };
+} catch (e) {
+return { sfx: 0.6, bgm: 0.35, quality: 'high', sens: 1.0 };
+}
+}
+};
+// === КОНЕЦ ЧАСТИ 1 ===
+// ==================== 4. 3D СЦЕНА, ОКРУЖЕНИЕ И КАРТЫ ====================
+class CyberWorld {
+  constructor(canvas, quality = 'high') {
+    this.canvas = canvas;
+    this.quality = quality;
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x040712);
+    this.scene.fog = new THREE.FogExp2(0x040712, 0.014);
+
+    this.camera = new THREE.PerspectiveCamera(
+      52,
+      window.innerWidth / window.innerHeight,
+      0.5,
+      180
+    );
+
+    this.renderer = new THREE.WebGLRenderer({
+      canvas: this.canvas,
+      antialias: quality === 'high',
+      powerPreference: 'high-performance'
+    });
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality === 'high' ? 2 : 1.25));
+    this.renderer.shadowMap.enabled = quality === 'high';
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    // Параметры орбитальной камеры
+    this.camTarget = new THREE.Vector3(0, 0, 2);
+    this.camSpherical = {
+      radius: 34,
+      theta: 0.0,   // горизонтальный угол
+      phi: 0.88     // угол наклона от вертикали
+    };
+    this.updateCameraTransform();
+
+    this.mapGroup = new THREE.Group();
+    this.scene.add(this.mapGroup);
+
+    this.platforms = [];     // { mesh, pos, occupied, tower }
+    this.paths = [];         // массив массивов Vector3 (1 или 2 ветки)
+    this.coreGroup = null;
+    this.coreShieldMesh = null;
+    this.coreRings = [];
+    this.cityBuildings = [];
+    this.holoSigns = [];
+
+    this.setupLights();
+    this.buildBaseEnvironment();
+
+    window.addEventListener('resize', () => this.onResize());
+  }
+
+  onResize() {
+    this.camera.aspect = window.innerWidth / window.innerHeight;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+
+  setQuality(quality) {
+    this.quality = quality;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality === 'high' ? 2 : 1.25));
+    this.renderer.shadowMap.enabled = quality === 'high';
+  }
+
+  setupLights() {
+    const ambient = new THREE.AmbientLight(0x2a3b6e, 1.35);
+    this.scene.add(ambient);
+
+    const dirLight = new THREE.DirectionalLight(0x88ccff, 1.4);
+    dirLight.position.set(22, 38, 24);
+    if (this.quality === 'high') {
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 1024;
+      dirLight.shadow.mapSize.height = 1024;
+      dirLight.shadow.camera.near = 5;
+      dirLight.shadow.camera.far = 95;
+      const d = 28;
+      dirLight.shadow.camera.left = -d;
+      dirLight.shadow.camera.right = d;
+      dirLight.shadow.camera.top = d;
+      dirLight.shadow.camera.bottom = -d;
+    }
+    this.scene.add(dirLight);
+
+    // Неоновые акценты
+    const cyanLight = new THREE.PointLight(0x00f3ff, 2.2, 45);
+    cyanLight.position.set(-14, 10, -10);
+    this.scene.add(cyanLight);
+
+    const magLight = new THREE.PointLight(0xff007f, 2.0, 45);
+    magLight.position.set(14, 10, 12);
+    this.scene.add(magLight);
+  }
+
+  buildBaseEnvironment() {
+    // Основная плоскость земли
+    const groundGeo = new THREE.PlaneGeometry(140, 140);
+    const groundMat = new THREE.MeshStandardMaterial({
+      color: 0x060a18,
+      roughness: 0.75,
+      metalness: 0.35
+    });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.05;
+    ground.receiveShadow = true;
+    this.scene.add(ground);
+
+    // Неоновая сетка на земле
+    const gridHelper = new THREE.GridHelper(90, 45, 0x00f3ff, 0x112244);
+    gridHelper.position.y = 0.01;
+    gridHelper.material.transparent = true;
+    gridHelper.material.opacity = 0.45;
+    this.scene.add(gridHelper);
+
+    // Небоскрёбы Нео-Алматы по периметру
+    const bldgMat = new THREE.MeshStandardMaterial({
+      color: 0x090f24,
+      roughness: 0.4,
+      metalness: 0.8
+    });
+    const neonColors = [0x00f3ff, 0xff007f, 0xffe600, 0x9d00ff];
+
+    for (let i = 0; i < 42; i++) {
+      const angle = (i / 42) * Math.PI * 2;
+      const dist = 30 + (i % 4) * 7 + Math.random() * 4;
+      const bx = Math.cos(angle) * dist;
+      const bz = Math.sin(angle) * dist;
+      const bw = 2.8 + Math.random() * 3.2;
+      const bd = 2.8 + Math.random() * 3.2;
+      const bh = 8 + Math.random() * 24;
+
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), bldgMat);
+      mesh.position.set(bx, bh / 2 - 0.1, bz);
+      this.scene.add(mesh);
+
+      // Неоновая полоса на здании
+      const stripColor = neonColors[i % neonColors.length];
+      const strip = new THREE.Mesh(
+        new THREE.BoxGeometry(bw + 0.08, 0.25, bd + 0.08),
+        new THREE.MeshBasicMaterial({ color: stripColor })
+      );
+      strip.position.set(bx, bh * (0.4 + (i % 3) * 0.22), bz);
+      this.scene.add(strip);
+
+      // Голографический билборд на некоторых башнях
+      if (i % 5 === 0) {
+        const holo = new THREE.Mesh(
+          new THREE.PlaneGeometry(3.2, 1.5),
+          new THREE.MeshBasicMaterial({
+            color: stripColor,
+            transparent: true,
+            opacity: 0.35,
+            side: THREE.DoubleSide
+          })
+        );
+        holo.position.set(bx, bh + 1.8, bz);
+        holo.lookAt(0, bh + 1.8, 0);
+        this.scene.add(holo);
+        this.holoSigns.push(holo);
+      }
+    }
+  }
+
+  updateCameraTransform() {
+    const { radius, theta, phi } = this.camSpherical;
+    const clampedPhi = Math.max(0.32, Math.min(1.32, phi));
+    this.camSpherical.phi = clampedPhi;
+
+    this.camera.position.x = this.camTarget.x + radius * Math.sin(clampedPhi) * Math.sin(theta);
+    this.camera.position.y = this.camTarget.y + radius * Math.cos(clampedPhi);
+    this.camera.position.z = this.camTarget.z + radius * Math.sin(clampedPhi) * Math.cos(theta);
+    this.camera.lookAt(this.camTarget);
+  }
+
+  rotateCamera(dTheta, dPhi) {
+    this.camSpherical.theta -= dTheta;
+    this.camSpherical.phi += dPhi;
+    this.updateCameraTransform();
+  }
+
+  zoomCamera(delta) {
+    this.camSpherical.radius = Math.max(16, Math.min(54, this.camSpherical.radius + delta));
+    this.updateCameraTransform();
+  }
+
+  clearMap() {
+    while (this.mapGroup.children.length > 0) {
+      this.mapGroup.remove(this.mapGroup.children[0]);
+    }
+    this.platforms = [];
+    this.paths = [];
+    this.coreRings = [];
+    this.coreGroup = null;
+    this.coreShieldMesh = null;
+  }
+
+  // Построение выбранной карты
+  buildMap(mapId) {
+    this.clearMap();
+
+    let rawPaths = [];
+    let platformCoords = [];
+    let corePos = new THREE.Vector3(0, 0, 0);
+
+    if (mapId === 'streets') {
+      // Карта 1: Неоновые улицы (прямой проспект)
+      corePos.set(16, 0, 0);
+      rawPaths = [
+        [
+          new THREE.Vector3(-18, 0.15, 0),
+          new THREE.Vector3(16, 0.15, 0)
+        ]
+      ];
+      for (let x = -13; x <= 11; x += 4) {
+        platformCoords.push([x, -3.4], [x, 3.4]);
+        if (Math.abs(x) <= 9) {
+          platformCoords.push([x, -7.2], [x, 7.2]);
+        }
+      }
+    } else if (mapId === 'industrial') {
+      // Карта 2: Промзона (повороты и развилка на 2 маршрута)
+      corePos.set(16, 0, 0);
+      rawPaths = [
+        // Верхняя ветка
+        [
+          new THREE.Vector3(-18, 0.15, 0),
+          new THREE.Vector3(-10, 0.15, 0),
+          new THREE.Vector3(-10, 0.15, -9),
+          new THREE.Vector3(4, 0.15, -9),
+          new THREE.Vector3(4, 0.15, -3),
+          new THREE.Vector3(11, 0.15, -3),
+          new THREE.Vector3(11, 0.15, 0),
+          new THREE.Vector3(16, 0.15, 0)
+        ],
+        // Нижняя ветка
+        [
+          new THREE.Vector3(-18, 0.15, 0),
+          new THREE.Vector3(-10, 0.15, 0),
+          new THREE.Vector3(-10, 0.15, 9),
+          new THREE.Vector3(4, 0.15, 9),
+          new THREE.Vector3(4, 0.15, 3),
+          new THREE.Vector3(11, 0.15, 3),
+          new THREE.Vector3(11, 0.15, 0),
+          new THREE.Vector3(16, 0.15, 0)
+        ]
+      ];
+      platformCoords = [
+        [-14, -3.2], [-14, 3.2],
+        [-6, -5.5], [-2, -5.5], [1, -5.5],
+        [-6, 5.5], [-2, 5.5], [1, 5.5],
+        [-6, 0], [-2, 0], [2, 0], [7, 0],
+        [-6, -12.5], [0, -12.5],
+        [-6, 12.5], [0, 12.5],
+        [7.5, -6.5], [7.5, 6.5]
+      ];
+    } else {
+      // Карта 3: Ядро Тенгри (спираль вокруг центрального реактора)
+      corePos.set(0, 0, 0);
+      rawPaths = [
+        [
+          new THREE.Vector3(-17, 0.15, -15),
+          new THREE.Vector3(15, 0.15, -15),
+          new THREE.Vector3(15, 0.15, 14),
+          new THREE.Vector3(-13, 0.15, 14),
+          new THREE.Vector3(-13, 0.15, -9),
+          new THREE.Vector3(9, 0.15, -9),
+          new THREE.Vector3(9, 0.15, 8),
+          new THREE.Vector3(-7, 0.15, 8),
+          new THREE.Vector3(-7, 0.15, -3),
+          new THREE.Vector3(0, 0.15, -3),
+          new THREE.Vector3(0, 0.15, 0)
+        ]
+      ];
+      platformCoords = [
+        [-11, -12], [-5, -12], [1, -12], [7, -12], [12, -12],
+        [12, -5], [12, 1], [12, 7], [12, 11],
+, [-1, 11], [-7, 11], [-10, 11],
+        [-10, 4], [-10, -2], [-10, -6],
+        [-4, -6], [2, -6], [6, -6],
+, [6, 5],
+, [-4, 5], [-4, 1]
+      ];
+    }
+
+    this.paths = rawPaths;
+    this.renderRoadNetwork(rawPaths);
+    this.renderPlatforms(platformCoords);
+    this.renderTengriCore(corePos);
+
+    // Сброс фокуса камеры в центр карты
+    this.camTarget.set(0, 0, 0);
+    this.updateCameraTransform();
+  }
+
+  renderRoadNetwork(paths) {
+    const roadMat = new THREE.MeshStandardMaterial({
+      color: 0x0d152c,
+      roughness: 0.5,
+      metalness: 0.7
+    });
+    const edgeMat = new THREE.MeshBasicMaterial({ color: 0xff007f });
+
+    paths.forEach(points => {
+      for (let i = 0; i < points.length - 1; i++) {
+        const p1 = points[i];
+        const p2 = points[i + 1];
+        const dist = p1.distanceTo(p2);
+        const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+        const angle = Math.atan2(p2.x - p1.x, p2.z - p1.z);
+
+// Полотно дороги
+const seg = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.12, dist + 2.1), roadMat);
+seg.position.set(mid.x, 0.06, mid.z);
+seg.rotation.y = angle;
+seg.receiveShadow = true;
+this.mapGroup.add(seg);
+// Неоновые бортики слева и справа
+[-1.18, 1.18].forEach(offset => {
+const border = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.18, dist + 2.1), edgeMat);
+border.position.set(
+mid.x + Math.cos(angle) * offset,
+0.1,
+mid.z - Math.sin(angle) * offset
+);
+border.rotation.y = angle;
+this.mapGroup.add(border);
+});
+}
+// Портал спавна корпорации «Дум Индастриз» в начале пути
+const start = points[0];
+const portalGroup = new THREE.Group();
+portalGroup.position.set(start.x, 0, start.z);
+const arch = new THREE.Mesh(
+new THREE.TorusGeometry(1.6, 0.18, 8, 24, Math.PI),
+new THREE.MeshBasicMaterial({ color: 0xff0055 })
+);
+arch.position.y = 0.2;
+portalGroup.add(arch);
+const portalField = new THREE.Mesh(
+new THREE.CircleGeometry(1.5, 20, 0, Math.PI),
+new THREE.MeshBasicMaterial({
+color: 0xff0055,
+transparent: true,
+opacity: 0.28,
+side: THREE.DoubleSide
+})
+);
+portalField.position.y = 0.2;
+portalGroup.add(portalField);
+this.mapGroup.add(portalGroup);
+});
+}
+renderPlatforms(coords) {
+const baseMat = new THREE.MeshStandardMaterial({
+color: 0x111e3c,
+roughness: 0.4,
+metalness: 0.8
+});
+coords.forEach(([x, z]) => {
+const group = new THREE.Group();
+group.position.set(x, 0, z);
+// Шестиугольный/восьмиугольный постамент
+const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.35, 0.26, 8), baseMat);
+pad.position.y = 0.13;
+pad.receiveShadow = true;
+pad.castShadow = true;
+group.add(pad);
+// Светящееся кольцо платформы
+const ringMat = new THREE.MeshBasicMaterial({ color: 0x00f3ff });
+const ring = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.12, 16), ringMat);
+ring.rotation.x = -Math.PI / 2;
+ring.position.y = 0.27;
+group.add(ring);
+this.mapGroup.add(group);
+this.platforms.push({
+group,
+pad,
+ring,
+ringMat,
+pos: new THREE.Vector3(x, 0.26, z),
+occupied: false,
+tower: null
+});
+});
+}
+renderTengriCore(pos) {
+const group = new THREE.Group();
+group.position.copy(pos);
+// Основание реактора «Тенгри»
+const pedestal = new THREE.Mesh(
+new THREE.CylinderGeometry(2.4, 2.9, 0.6, 12),
+new THREE.MeshStandardMaterial({ color: 0x0e1a36, metalness: 0.85, roughness: 0.3 })
+);
+pedestal.position.y = 0.3;
+group.add(pedestal);
+// Центральный левитирующий энергокристалл
+const crystal = new THREE.Mesh(
+new THREE.OctahedronGeometry(1.25, 0),
+new THREE.MeshStandardMaterial({
+color: 0x00f3ff,
+emissive: 0x00c8ff,
+emissiveIntensity: 1.4,
+roughness: 0.1
+})
+);
+crystal.position.y = 2.5;
+group.add(crystal);
+// Вращающиеся гироскопические кольца
+const ring1 = new THREE.Mesh(
+new THREE.TorusGeometry(1.85, 0.08, 8, 32),
+new THREE.MeshBasicMaterial({ color: 0xffe600 })
+);
+ring1.position.y = 2.5;
+group.add(ring1);
+const ring2 = new THREE.Mesh(
+new THREE.TorusGeometry(2.2, 0.07, 8, 32),
+new THREE.MeshBasicMaterial({ color: 0x00f3ff })
+);
+ring2.position.y = 2.5;
+ring2.rotation.x = Math.PI / 3;
+group.add(ring2);
+// Купол способности «Энергощит базы» (скрыт по умолчанию)
+const shield = new THREE.Mesh(
+new THREE.SphereGeometry(3.3, 24, 18),
+new THREE.MeshBasicMaterial({
+color: 0x00ff88,
+transparent: true,
+opacity: 0.26,
+wireframe: true
+})
+);
+shield.position.y = 2.0;
+shield.visible = false;
+group.add(shield);
+this.coreGroup = group;
+this.coreCrystal = crystal;
+this.coreRings = [ring1, ring2];
+this.coreShieldMesh = shield;
+this.mapGroup.add(group);
+}
+animateEnvironment(dt, time, shieldActive) {
+if (this.coreCrystal) {
+this.coreCrystal.rotation.y += dt * 1.4;
+this.coreCrystal.position.y = 2.5 + Math.sin(time * 3) * 0.22;
+}
+if (this.coreRings.length === 2) {
+this.coreRings[0].rotation.x += dt * 1.1;
+this.coreRings[0].rotation.y += dt * 0.7;
+this.coreRings[1].rotation.z -= dt * 1.3;
+}
+if (this.coreShieldMesh) {
+this.coreShieldMesh.visible = shieldActive;
+if (shieldActive) {
+this.coreShieldMesh.rotation.y += dt * 1.5;
+}
+}
+this.holoSigns.forEach((h, idx) => {
+h.position.y += Math.sin(time * 2 + idx) * 0.004;
+});
+}
+}
+// ==================== 5. ФАБРИКА LOW-POLY 3D МОДЕЛЕЙ ====================
+const ModelFactory = {
+createTowerMesh(typeId, level = 1) {
+const cfg = GAME_CONFIG.towers[typeId];
+const root = new THREE.Group();
+const turret = new THREE.Group(); // вращающаяся верхняя часть
+root.add(turret);
+const darkMetal = new THREE.MeshStandardMaterial({
+color: 0x16223d,
+metalness: 0.75,
+roughness: 0.35
+});
+const neonMat = new THREE.MeshStandardMaterial({
+color: cfg.color,
+emissive: cfg.color,
+emissiveIntensity: 0.95
+});
+// Общий станок основания
+const base = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.9, 0.35, 8), darkMetal);
+base.position.y = 0.17;
+base.castShadow = true;
+root.add(base);
+if (typeId === 'squire') {
+// 1. Оруженосец с голографическим пистолетом
+const torso = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.85, 0.45), darkMetal);
+torso.position.y = 0.8;
+turret.add(torso);
+const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), darkMetal);
+head.position.y = 1.48;
+turret.add(head);
+const visor = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.14, 0.15), neonMat);
+visor.position.set(0, 1.5, 0.18);
+turret.add(visor);
+// Голографический пистолет
+const gun = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.65), neonMat);
+gun.position.set(0.35, 0.95, 0.45);
+turret.add(gun);
+} else if (typeId === 'sniper') {
+// 2. Снайпер с длинной голо-винтовкой
+const body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.48, 1.0, 6), darkMetal);
+body.position.y = 0.85;
+turret.add(body);
+const hood = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.48, 6), neonMat);
+hood.position.y = 1.55;
+turret.add(hood);
+const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.65, 8), neonMat);
+barrel.rotation.x = Math.PI / 2;
+barrel.position.set(0.22, 1.05, 0.75);
+turret.add(barrel);
+} else if (typeId === 'mortar') {
+// 3. Мортира из будущего
+const carriage = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.55, 1.1), darkMetal);
+carriage.position.y = 0.55;
+turret.add(carriage);
+const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.28, 1.25, 12), darkMetal);
+tube.position.set(0, 1.05, 0.2);
+tube.rotation.x = Math.PI / 4.5;
+turret.add(tube);
+const muzzleRing = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.06, 8, 16), neonMat);
+muzzleRing.position.set(0, 1.52, 0.56);
+muzzleRing.rotation.x = Math.PI / 4.5;
+turret.add(muzzleRing);
+} else if (typeId === 'heli') {
+// 4. Кибер-вертолёт (летает над картой)
+base.visible = false; // у вертолёта нет наземного станка
+const fuselage = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.65, 1.75), darkMetal);
+fuselage.position.y = 0;
+turret.add(fuselage);
+const cockpit = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.45, 0.65), neonMat);
+cockpit.position.set(0, -0.05, 0.75);
+turret.add(cockpit);
+const tail = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.25, 1.2), darkMetal);
+tail.position.set(0, 0.1, -1.35);
+turret.add(tail);
+// Несущий винт
+const rotor = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.05, 0.22), neonMat);
+rotor.position.set(0, 0.45, 0);
+turret.add(rotor);
+root.userData.rotor = rotor;
+} else if (typeId === 'hulk') {
+// 5. Кибер-Халк (массивный таран-юнит)
+const unitGroup = new THREE.Group();
+const chest = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.05, 0.85), darkMetal);
+chest.position.y = 1.05;
+unitGroup.add(chest);
+const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), neonMat);
+core.position.set(0, 1.1, 0.44);
+unitGroup.add(core);
+const head = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.44, 0.48), neonMat);
+head.position.y = 1.78;
+unitGroup.add(head);
+// Огромные кулаки
+[-0.78, 0.78].forEach(side => {
+const arm = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.95, 0.48), neonMat);
+arm.position.set(side, 0.95, 0.2);
+unitGroup.add(arm);
+});
+root.add(unitGroup);
+root.userData.hulkUnit = unitGroup;
+} else if (typeId === 'tesla') {
+// 6. Тесла-башня
+const pylon = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.55, 1.45, 8), darkMetal);
+pylon.position.y = 1.0;
+turret.add(pylon);
+for (let i = 0; i < 3; i++) {
+const coil = new THREE.Mesh(new THREE.TorusGeometry(0.45 - i * 0.06, 0.06, 8, 16), neonMat);
+coil.rotation.x = Math.PI / 2;
+coil.position.y = 1.1 + i * 0.34;
+turret.add(coil);
+}
+const orb = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 12), neonMat);
+orb.position.y = 2.15;
+turret.add(orb);
+}
+// Индикаторы уровня (неоновые шевроны вокруг базы)
+const lvlGroup = new THREE.Group();
+root.add(lvlGroup);
+root.userData.lvlGroup = lvlGroup;
+root.userData.turret = turret;
+this.updateTowerLevelVisuals(root, level, cfg.color);
+return root;
+},
+updateTowerLevelVisuals(root, level, color) {
+const lvlGroup = root.userData.lvlGroup;
+if (!lvlGroup) return;
+while (lvlGroup.children.length > 0) lvlGroup.remove(lvlGroup.children[0]);
+const mat = new THREE.MeshBasicMaterial({ color: level === 5 ? 0xffe600 : color });
+for (let i = 0; i < level; i++) {
+const angle = (i / 5) * Math.PI * 2;
+const pip = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.18), mat);
+pip.position.set(Math.cos(angle) * 0.88, 0.36, Math.sin(angle) * 0.88);
+lvlGroup.add(pip);
+}
+},
+createEnemyMesh(typeId) {
+const cfg = GAME_CONFIG.enemies[typeId];
+const group = new THREE.Group();
+const s = cfg.scale;
+const armorMat = new THREE.MeshStandardMaterial({
+color: 0x181c2e,
+metalness: 0.7,
+roughness: 0.35
+});
+const glowMat = new THREE.MeshStandardMaterial({
+color: cfg.color,
+emissive: cfg.color,
+emissiveIntensity: 1.0
+});
+if (typeId === 'scout' || typeId === 'kamikaze') {
+// Дрон-разведчик или Дрон-камикадзе
+const hull = new THREE.Mesh(new THREE.OctahedronGeometry(0.45 * s, 1), armorMat);
+hull.position.y = 1.1;
+group.add(hull);
+const eye = new THREE.Mesh(new THREE.SphereGeometry(0.22 * s, 10, 10), glowMat);
+eye.position.set(0, 1.1, 0.32 * s);
+group.add(eye);
+if (typeId === 'kamikaze') {
+// Нестабильное плазменное кольцо вокруг камикадзе
+const ring = new THREE.Mesh(new THREE.TorusGeometry(0.58 * s, 0.06, 6, 16), glowMat);
+ring.rotation.x = Math.PI / 2;
+ring.position.y = 1.1;
+group.add(ring);
+}
+} else if (typeId === 'infantry' || typeId === 'mage') {
+// Кибер-пехотинец или Кибер-маг
+const body = new THREE.Mesh(new THREE.BoxGeometry(0.58 * s, 0.9 * s, 0.4 * s), armorMat);
+body.position.y = 0.75 * s;
+group.add(body);
+const head = new THREE.Mesh(new THREE.BoxGeometry(0.38 * s, 0.38 * s, 0.38 * s), glowMat);
+head.position.y = 1.42 * s;
+group.add(head);
+if (typeId === 'mage') {
+// Левитирующий посох/сфера лечения
+const staff = new THREE.Mesh(new THREE.OctahedronGeometry(0.28 * s, 0), glowMat);
+staff.position.set(0.48 * s, 1.45 * s, 0.2 * s);
+group.add(staff);
+}
+} else if (typeId === 'spider') {
+// Мех-паук
+const thorax = new THREE.Mesh(new THREE.CylinderGeometry(0.55 * s, 0.65 * s, 0.45 * s, 8), armorMat);
+thorax.position.y = 0.72 * s;
+group.add(thorax);
+const core = new THREE.Mesh(new THREE.SphereGeometry(0.32 * s, 10, 10), glowMat);
+core.position.y = 0.92 * s;
+group.add(core);
+// 4 механические лапы
+for (let i = 0; i < 4; i++) {
+const ang = (i / 4) * Math.PI * 2 + Math.PI / 4;
+const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14 * s, 0.78 * s, 0.14 * s), glowMat);
+leg.position.set(Math.cos(ang) * 0.68 * s, 0.42 * s, Math.sin(ang) * 0.68 * s);
+leg.rotation.z = Math.cos(ang) * 0.45;
+leg.rotation.x = -Math.sin(ang) * 0.45;
+group.add(leg);
+}
+} else if (typeId === 'exo') {
+// Штурмовик-экзо
+const torso = new THREE.Mesh(new THREE.BoxGeometry(0.95 * s, 1.15 * s, 0.75 * s), armorMat);
+torso.position.y = 0.95 * s;
+group.add(torso);
+const shieldPlate = new THREE.Mesh(new THREE.BoxGeometry(0.85 * s, 1.0 * s, 0.14 * s), glowMat);
+shieldPlate.position.set(0, 0.95 * s, 0.45 * s);
+group.add(shieldPlate);
+const head = new THREE.Mesh(new THREE.BoxGeometry(0.45 * s, 0.4 * s, 0.45 * s), glowMat);
+head.position.y = 1.72 * s;
+group.add(head);
+} else if (typeId === 'boss') {
+// БОСС: Доктор Дум
+const cape = new THREE.Mesh(new THREE.ConeGeometry(1.15, 2.5, 8), new THREE.MeshStandardMaterial({
+color: 0x220038,
+emissive: 0x440077,
+emissiveIntensity: 0.6
+}));
+cape.position.y = 1.3;
+group.add(cape);
+const armor = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.4, 0.9), armorMat);
+armor.position.y = 1.5;
+group.add(armor);
+const mask = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.6, 0.55), glowMat);
+mask.position.y = 2.5;
+group.add(mask);
+// Корона/нимб босса
+const crown = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.08, 8, 24), glowMat);
+crown.rotation.x = Math.PI / 2;
+crown.position.y = 3.1;
+group.add(crown);
+}
+// Полоска HP над врагом
+const hpBg = new THREE.Mesh(
+new THREE.PlaneGeometry(1.2 * s, 0.14),
+new THREE.MeshBasicMaterial({ color: 0x111111, side: THREE.DoubleSide })
+);
+hpBg.position.y = (typeId === 'boss' ? 3.55 : 1.95 * s);
+group.add(hpBg);
+const hpFill = new THREE.Mesh(
+new THREE.PlaneGeometry(1.16 * s, 0.10),
+new THREE.MeshBasicMaterial({ color: 0x00ff88, side: THREE.DoubleSide })
+);
+hpFill.position.z = 0.01;
+hpBg.add(hpFill);
+group.userData.hpBg = hpBg;
+group.userData.hpFill = hpFill;
+group.userData.maxHpWidth = 1.16 * s;
+return group;
+}
+};
+// === КОНЕЦ ЧАСТИ 2 ===
+// ==================== 6. СИСТЕМА ЧАСТИЦ И ВИЗУАЛЬНЫХ ЭФФЕКТОВ ====================
+class VFXManager {
+  constructor(scene) {
+    this.scene = scene;
+    this.effects = []; // { mesh, update(dt), life, maxLife }
+  }
+
+  spawnExplosion(pos, color = 0xffe600, count = 14, scale = 1.0) {
+    const geo = new THREE.BoxGeometry(0.18 * scale, 0.18 * scale, 0.18 * scale);
+    const mat = new THREE.MeshBasicMaterial({ color });
+
+    for (let i = 0; i < count; i++) {
+      const p = new THREE.Mesh(geo, mat);
+      p.position.copy(pos);
+      const vel = new THREE.Vector3(
+        (Math.random() - 0.5) * 9 * scale,
+        (Math.random() * 6 + 2) * scale,
+        (Math.random() - 0.5) * 9 * scale
+      );
+      this.scene.add(p);
+
+      this.effects.push({
+        mesh: p,
+        life: 0,
+        maxLife: 0.45 + Math.random() * 0.25,
+        update: (dt) => {
+          p.position.addScaledVector(vel, dt);
+          vel.y -= 16 * dt;
+          p.rotation.x += dt * 8;
+          p.rotation.y += dt * 8;
+          p.scale.multiplyScalar(0.94);
+        }
+      });
+    }
+  }
+
+  spawnShockwave(pos, maxRadius, color = 0x00f3ff, duration = 0.4) {
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.2, 0.55, 24),
+      new THREE.MeshBasicMaterial({
+        color,
+        transparent: true,
+        opacity: 0.85,
+        side: THREE.DoubleSide
+      })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(pos.x, 0.25, pos.z);
+    this.scene.add(ring);
+
+    this.effects.push({
+      mesh: ring,
+      life: 0,
+      maxLife: duration,
+      update: (dt, progress) => {
+        const s = 1 + progress * maxRadius * 2;
+        ring.scale.set(s, s, 1);
+        ring.material.opacity = (1 - progress) * 0.85;
+      }
+    });
+  }
+
+  spawnBeam(start, end, color = 0xff007f, thickness = 0.08, duration = 0.18) {
+    const dist = start.distanceTo(end);
+    if (dist < 0.05) return;
+    const geo = new THREE.CylinderGeometry(thickness, thickness, dist, 6);
+    geo.rotateX(Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity: 0.95
+    });
+    const beam = new THREE.Mesh(geo, mat);
+    beam.position.copy(start).lerp(end, 0.5);
+    beam.lookAt(end);
+    this.scene.add(beam);
+
+    this.effects.push({
+      mesh: beam,
+      life: 0,
+      maxLife: duration,
+      update: (dt, progress) => {
+        beam.material.opacity = 1 - progress;
+        beam.scale.set(1 - progress * 0.6, 1 - progress * 0.6, 1);
+      }
+    });
+  }
+
+  spawnOrbitalStrike(pos) {
+    // Мощный вертикальный луч со спутника
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.1, 1.8, 45, 16),
+      new THREE.MeshBasicMaterial({
+        color: 0x00f3ff,
+        transparent: true,
+        opacity: 0.9
+      })
+    );
+    beam.position.set(pos.x, 22.5, pos.z);
+    this.scene.add(beam);
+
+    this.effects.push({
+      mesh: beam,
+      life: 0,
+      maxLife: 0.65,
+      update: (dt, progress) => {
+        beam.material.opacity = 1 - progress;
+        beam.scale.set(1 + progress * 0.8, 1, 1 + progress * 0.8);
+      }
+    });
+
+    this.spawnShockwave(pos, 5.5, 0x00f3ff, 0.6);
+    this.spawnExplosion(pos, 0x00f3ff, 24, 1.6);
+  }
+
+  update(dt) {
+    for (let i = this.effects.length - 1; i >= 0; i--) {
+      const eff = this.effects[i];
+      eff.life += dt;
+      const progress = Math.min(1, eff.life / eff.maxLife);
+      eff.update(dt, progress);
+
+      if (eff.life >= eff.maxLife) {
+        this.scene.remove(eff.mesh);
+        if (eff.mesh.geometry) eff.mesh.geometry.dispose();
+        if (eff.mesh.material) eff.mesh.material.dispose();
+        this.effects.splice(i, 1);
+      }
+    }
+  }
+
+  clear() {
+    for (const eff of this.effects) {
+      this.scene.remove(eff.mesh);
+    }
+    this.effects = [];
+  }
+}
+
+// ==================== 7. ГЕНЕРАТОР ВОЛН ====================
+const WaveGenerator = {
+  generateWaveQueue(waveNum, modeId) {
+    const mode = GAME_CONFIG.modes[modeId];
+    const queue = [];
+    const isBossWave =
+      (modeId !== 'endless' && waveNum === mode.maxWaves) ||
+      (modeId === 'endless' && waveNum % 50 === 0);
+
+    // Базовое количество врагов в волне
+    const count = Math.floor(6 + waveNum * 2.1);
+
+    for (let i = 0; i < count; i++) {
+      let type = 'scout';
+      const roll = Math.random();
+
+      if (waveNum === 1) {
+        type = i % 3 === 0 ? 'infantry' : 'scout';
+      } else if (waveNum <= 3) {
+        type = roll < 0.55 ? 'scout' : 'infantry';
+      } else if (waveNum <= 6) {
+        if (roll < 0.35) type = 'scout';
+        else if (roll < 0.75) type = 'infantry';
+        else type = 'spider';
+      } else if (waveNum <= 10) {
+        if (roll < 0.22) type = 'scout';
+        else if (roll < 0.5) type = 'infantry';
+        else if (roll < 0.75) type = 'spider';
+        else if (roll < 0.9) type = 'kamikaze';
+        else type = 'mage';
+      } else {
+        if (roll < 0.16) type = 'scout';
+        else if (roll < 0.36) type = 'infantry';
+        else if (roll < 0.58) type = 'spider';
+        else if (roll < 0.74) type = 'exo';
+        else if (roll < 0.88) type = 'kamikaze';
+        else type = 'mage';
+      }
+
+      queue.push(type);
+    }
+
+    if (isBossWave) {
+      queue.push('boss');
+    }
+
+    return queue;
+  }
+};
+
+// ==================== 8. БОЕВОЙ ДВИЖОК (ВРАГИ, БАШНИ, СНАРЯДЫ, СПОСОБНОСТИ) ====================
+class CombatEngine {
+  constructor(world, vfx, gameController) {
+    this.world = world;
+    this.vfx = vfx;
+    this.game = gameController;
+
+    this.towers = [];
+    this.enemies = [];
+    this.projectiles = [];
+    this.activeBlackHoles = [];
+
+    // Активные глобальные баффы от способностей
+    this.cryoTimer = 0;
+    this.overdriveTimer = 0;
+    this.shieldTimer = 0;
+
+    // Индикатор радиуса башни при выделении
+    this.rangeRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.95, 1.0, 48),
+      new THREE.MeshBasicMaterial({
+        color: 0xffe600,
+        transparent: true,
+        opacity: 0.65,
+        side: THREE.DoubleSide
+      })
+    );
+    this.rangeRing.rotation.x = -Math.PI / 2;
+    this.rangeRing.position.y = 0.22;
+    this.rangeRing.visible = false;
+    this.world.scene.add(this.rangeRing);
+  }
+
+  reset() {
+    this.towers.forEach(t => this.world.scene.remove(t.mesh));
+    this.enemies.forEach(e => this.world.scene.remove(e.mesh));
+    this.projectiles.forEach(p => this.world.scene.remove(p.mesh));
+    this.activeBlackHoles.forEach(bh => this.world.scene.remove(bh.mesh));
+
+    this.towers = [];
+    this.enemies = [];
+    this.projectiles = [];
+    this.activeBlackHoles = [];
+
+    this.cryoTimer = 0;
+    this.overdriveTimer = 0;
+    this.shieldTimer = 0;
+    this.hideRangeRing();
+  }
+
+  showRangeRing(pos, radius) {
+    this.rangeRing.position.set(pos.x, 0.24, pos.z);
+    this.rangeRing.scale.set(radius, radius, 1);
+    this.rangeRing.visible = true;
+  }
+
+  hideRangeRing() {
+    this.rangeRing.visible = false;
+  }
+
+  // ---- Постройка и управление башнями ----
+  createTower(typeId, platformIndex = null, level = 1, kills = 0) {
+    const cfg = GAME_CONFIG.towers[typeId];
+    let pos = new THREE.Vector3(0, 0.26, 0);
+
+    if (typeId === 'heli') {
+      // Вертолёт спавнится в воздухе над центром или над выбранной точкой
+      pos.set((Math.random() - 0.5) * 6, 3.6, (Math.random() - 0.5) * 6);
+    } else if (platformIndex !== null && this.world.platforms[platformIndex]) {
+      const plat = this.world.platforms[platformIndex];
+      plat.occupied = true;
+      pos.copy(plat.pos);
+    }
+
+    const mesh = ModelFactory.createTowerMesh(typeId, level);
+    mesh.position.copy(pos);
+    this.world.scene.add(mesh);
+
+    const tower = {
+      id: Math.random().toString(36).slice(2, 9),
+      typeId,
+      platformIndex,
+      level,
+      kills,
+      totalSpent: this.calculateTotalCost(typeId, level),
+      pos: pos.clone(),
+      homePos: pos.clone(),
+      mesh,
+      cooldown: 0,
+      // Спец. поля для вертолёта
+      patrolAngle: Math.random() * Math.PI * 2,
+      // Спец. поля для Халка
+      hulkState: 'idle', // 'idle' | 'charging' | 'returning'
+      hulkTargetPos: new THREE.Vector3(),
+      hulkHitIds: new Set()
+    };
+
+    if (platformIndex !== null && this.world.platforms[platformIndex]) {
+      this.world.platforms[platformIndex].tower = tower;
+    }
+
+    this.towers.push(tower);
+    return tower;
+  }
+
+  calculateTotalCost(typeId, level) {
+    const cfg = GAME_CONFIG.towers[typeId];
+    let sum = cfg.cost;
+    for (let l = 2; l <= level; l++) {
+      sum += this.getUpgradeCost(typeId, l - 1);
+    }
+    return sum;
+  }
+
+  getUpgradeCost(typeId, currentLevel) {
+    const cfg = GAME_CONFIG.towers[typeId];
+    return Math.round(cfg.upgradeBase * Math.pow(1.48, currentLevel - 1));
+  }
+
+  getTowerStats(tower) {
+    const cfg = GAME_CONFIG.towers[tower.typeId];
+    const lvlMult = 1 + (tower.level - 1) * 0.42;
+    const rangeMult = 1 + (tower.level - 1) * 0.08;
+    const rateMult = 1 + (tower.level - 1) * 0.1;
+
+    return {
+      damage: Math.round(cfg.damage * lvlMult),
+      range: +(cfg.range * rangeMult).toFixed(1),
+      fireRate: +(cfg.fireRate * rateMult).toFixed(2),
+      splashRadius: cfg.splashRadius ? cfg.splashRadius * (1 + (tower.level - 1) * 0.06) : 0,
+      chainCount: cfg.chainCount ? cfg.chainCount + Math.floor((tower.level - 1) / 2) : 0
+    };
+  }
+
+  upgradeTower(tower) {
+    if (tower.level >= 5) return false;
+    const cost = this.getUpgradeCost(tower.typeId, tower.level);
+    if (this.game.tenge < cost) return false;
+
+    this.game.spendTenge(cost);
+    tower.level++;
+    tower.totalSpent += cost;
+
+    const cfg = GAME_CONFIG.towers[tower.typeId];
+    ModelFactory.updateTowerLevelVisuals(tower.mesh, tower.level, cfg.color);
+    this.vfx.spawnShockwave(tower.pos, 2.2, 0xffe600, 0.35);
+    audio.playUpgrade();
+    return true;
+  }
+
+  sellTower(tower) {
+    const refund = Math.round(tower.totalSpent * GAME_CONFIG.sellRefundRatio);
+    this.game.addTenge(refund);
+
+if (tower.platformIndex !== null && this.world.platforms[tower.platformIndex]) {
+const plat = this.world.platforms[tower.platformIndex];
+plat.occupied = false;
+plat.tower = null;
+}
+this.world.scene.remove(tower.mesh);
+this.towers = this.towers.filter(t => t !== tower);
+this.hideRangeRing();
+audio.playTone(300, 'sine', 0.18, 0.3, 140);
+return refund;
+}
+// ---- Спавн и ИИ врагов ----
+spawnEnemy(typeId, waveNum, pathIndex = null, startDist = 0) {
+const cfg = GAME_CONFIG.enemies[typeId];
+const mode = GAME_CONFIG.modes[this.game.modeId];
+// Экспоненциальный рост HP с номером волны
+const waveScale = Math.pow(1.135, waveNum - 1) * mode.hpMult;
+const maxHp = Math.round(cfg.hp * waveScale);
+const chosenPathIdx =
+pathIndex !== null
+? pathIndex
+: Math.floor(Math.random() * this.world.paths.length);
+const path = this.world.paths[chosenPathIdx];
+const mesh = ModelFactory.createEnemyMesh(typeId);
+mesh.position.copy(path);
+this.world.scene.add(mesh);
+const enemy = {
+id: Math.random().toString(36).slice(2, 9),
+typeId,
+name: cfg.name,
+hp: maxHp,
+maxHp,
+speed: cfg.speed,
+armor: cfg.armor,
+reward: Math.round(cfg.reward * mode.rewardMult),
+lifeDamage: cfg.lifeDamage,
+pathIndex: chosenPathIdx,
+waypointIdx: 1,
+pos: path.clone(),
+mesh,
+healTimer: cfg.healCooldown || 0,
+summonTimer: cfg.summonCooldown || 0,
+hitFlash: 0
+};
+if (startDist > 0) {
+this.advanceEnemyAlongPath(enemy, startDist);
+}
+this.enemies.push(enemy);
+return enemy;
+}
+advanceEnemyAlongPath(enemy, distToMove) {
+const path = this.world.paths[enemy.pathIndex];
+while (distToMove > 0 && enemy.waypointIdx < path.length) {
+const target = path[enemy.waypointIdx];
+const toTarget = new THREE.Vector3().subVectors(target, enemy.pos);
+const segLen = toTarget.length();
+if (segLen <= distToMove) {
+enemy.pos.copy(target);
+distToMove -= segLen;
+enemy.waypointIdx++;
+} else {
+toTarget.normalize();
+enemy.pos.addScaledVector(toTarget, distToMove);
+enemy.mesh.rotation.y = Math.atan2(toTarget.x, toTarget.z);
+distToMove = 0;
+}
+}
+enemy.mesh.position.copy(enemy.pos);
+return enemy.waypointIdx >= path.length;
+}
+damageEnemy(enemy, rawDamage, sourceTower = null, ignoreArmor = false) {
+if (!enemy || enemy.hp <= 0) return;
+const mult = ignoreArmor ? 1.0 : (1 - enemy.armor);
+const dmg = Math.max(1, rawDamage * mult);
+enemy.hp -= dmg;
+enemy.hitFlash = 0.1;
+// Обновление полоски HP
+const ratio = Math.max(0, enemy.hp / enemy.maxHp);
+const fill = enemy.mesh.userData.hpFill;
+if (fill) {
+fill.scale.x = Math.max(0.001, ratio);
+fill.position.x = -(1 - ratio) * (enemy.mesh.userData.maxHpWidth * 0.5);
+fill.material.color.setHex(ratio > 0.5 ? 0x00ff88 : ratio > 0.25 ? 0xffe600 : 0xff2a4b);
+}
+if (enemy.hp <= 0) {
+this.killEnemy(enemy, sourceTower);
+}
+}
+killEnemy(enemy, sourceTower) {
+if (sourceTower) sourceTower.kills++;
+this.game.onEnemyKilled(enemy);
+const isBoss = enemy.typeId === 'boss';
+this.vfx.spawnExplosion(
+enemy.pos.clone().add(new THREE.Vector3(0, 0.8, 0)),
+GAME_CONFIG.enemies[enemy.typeId].color,
+isBoss ? 36 : 12,
+isBoss ? 1.8 : 0.9
+);
+if (isBoss) {
+this.vfx.spawnShockwave(enemy.pos, 7.0, 0xb800ff, 0.7);
+audio.playExplosion(true);
+}
+this.world.scene.remove(enemy.mesh);
+this.enemies = this.enemies.filter(e => e !== enemy);
+}
+// ---- Активация спецспособностей ----
+triggerAbility(abilityId, targetPos = null) {
+const cfg = GAME_CONFIG.abilities.find(a => a.id === abilityId);
+if (!cfg) return;
+audio.playAbility(abilityId);
+if (abilityId === 'orbital' && targetPos) {
+this.vfx.spawnOrbitalStrike(targetPos);
+const targets = [...this.enemies];
+targets.forEach(e => {
+if (e.pos.distanceTo(targetPos) <= cfg.radius) {
+this.damageEnemy(e, cfg.damage, null, true);
+}
+});
+} else if (abilityId === 'cryo') {
+this.cryoTimer = cfg.duration;
+this.vfx.spawnShockwave(new THREE.Vector3(0, 0.2, 0), 22, 0x00f3ff, 0.8);
+} else if (abilityId === 'overdrive') {
+this.overdriveTimer = cfg.duration;
+this.towers.forEach(t => this.vfx.spawnShockwave(t.pos, 2.5, 0xffe600, 0.45));
+} else if (abilityId === 'shield') {
+this.shieldTimer = cfg.duration;
+} else if (abilityId === 'blackhole' && targetPos) {
+const bhMesh = new THREE.Mesh(
+new THREE.TorusGeometry(1.4, 0.25, 10, 28),
+new THREE.MeshBasicMaterial({ color: 0x9d00ff })
+);
+bhMesh.rotation.x = Math.PI / 2;
+bhMesh.position.set(targetPos.x, 0.5, targetPos.z);
+this.world.scene.add(bhMesh);
+this.activeBlackHoles.push({
+pos: targetPos.clone(),
+mesh: bhMesh,
+timer: cfg.duration,
+radius: cfg.radius,
+dps: cfg.dps
+});
+}
+}
+// ---- Главный шаг симуляции боя ----
+update(dt) {
+// Таймеры глобальных способностей
+if (this.cryoTimer > 0) this.cryoTimer = Math.max(0, this.cryoTimer - dt);
+if (this.overdriveTimer > 0) this.overdriveTimer = Math.max(0, this.overdriveTimer - dt);
+if (this.shieldTimer > 0) this.shieldTimer = Math.max(0, this.shieldTimer - dt);
+const dmgBoost = this.overdriveTimer > 0 ? 2.0 : 1.0;
+// 1. Обновление чёрных дыр
+for (let i = this.activeBlackHoles.length - 1; i >= 0; i--) {
+const bh = this.activeBlackHoles[i];
+bh.timer -= dt;
+bh.mesh.rotation.z += dt * 7;
+[...this.enemies].forEach(e => {
+const d = e.pos.distanceTo(bh.pos);
+if (d <= bh.radius) {
+// Втягивание к центру воронки
+const pull = new THREE.Vector3().subVectors(bh.pos, e.pos).normalize();
+e.pos.addScaledVector(pull, dt * 3.8);
+e.mesh.position.copy(e.pos);
+this.damageEnemy(e, bh.dps * dt, null, true);
+}
+});
+if (bh.timer <= 0) {
+this.world.scene.remove(bh.mesh);
+this.activeBlackHoles.splice(i, 1);
+}
+}
+// 2. Обновление врагов
+const isFrozen = this.cryoTimer > 0;
+for (let i = this.enemies.length - 1; i >= 0; i--) {
+const e = this.enemies[i];
+if (!e || e.hp <= 0) continue;
+// Поворот полоски HP к камере
+if (e.mesh.userData.hpBg) {
+e.mesh.userData.hpBg.lookAt(this.world.camera.position);
+}
+if (!isFrozen) {
+const reachedCore = this.advanceEnemyAlongPath(e, e.speed * dt);
+if (reachedCore) {
+// Враг дошёл до Ядра «Тенгри»
+if (e.typeId === 'kamikaze') {
+this.vfx.spawnExplosion(e.pos, 0xff1133, 22, 1.4);
+audio.playExplosion(true);
+}
+if (this.shieldTimer <= 0) {
+this.game.damageBase(e.lifeDamage);
+} else {
+this.vfx.spawnShockwave(e.pos, 3.0, 0x00ff88, 0.35);
+}
+this.world.scene.remove(e.mesh);
+this.enemies.splice(i, 1);
+continue;
+}
+// Способность Кибер-мага: лечение союзников
+if (e.typeId === 'mage') {
+e.healTimer -= dt;
+if (e.healTimer <= 0) {
+const cfg = GAME_CONFIG.enemies.mage;
+e.healTimer = cfg.healCooldown;
+let healedAny = false;
+this.enemies.forEach(ally => {
+if (ally.hp < ally.maxHp && ally.pos.distanceTo(e.pos) <= cfg.healRadius) {
+ally.hp = Math.min(ally.maxHp, ally.hp + cfg.healAmount);
+healedAny = true;
+}
+});
+if (healedAny) {
+this.vfx.spawnShockwave(e.pos, cfg.healRadius, 0x00ff88, 0.4);
+}
+}
+}
+// Способность Босса Доктора Дума: призыв дронов
+if (e.typeId === 'boss') {
+e.summonTimer -= dt;
+if (e.summonTimer <= 0) {
+e.summonTimer = GAME_CONFIG.enemies.boss.summonCooldown;
+this.spawnEnemy('scout', this.game.wave, e.pathIndex);
+this.spawnEnemy('kamikaze', this.game.wave, e.pathIndex);
+this.vfx.spawnShockwave(e.pos, 3.5, 0xb800ff, 0.45);
+}
+}
+}
+}
+// 3. Обновление башен
+this.towers.forEach(tower => {
+const cfg = GAME_CONFIG.towers[tower.typeId];
+const stats = this.getTowerStats(tower);
+tower.cooldown = Math.max(0, tower.cooldown - dt);
+// Особая логика 4: Вертолёт (патрулирует по всей карте и обстреливает врагов)
+if (tower.typeId === 'heli') {
+if (tower.mesh.userData.rotor) {
+tower.mesh.userData.rotor.rotation.y += dt * 28;
+}
+tower.patrolAngle += dt * 0.65;
+let desiredPos = new THREE.Vector3(
+Math.cos(tower.patrolAngle) * 11,
+3.8,
+Math.sin(tower.patrolAngle * 0.8) * 11
+);
+// Если есть враг на карте, вертолёт летит ближе к лидеру
+const target = this.findBestTarget(tower.pos, 45);
+if (target) {
+const offset = new THREE.Vector3(
+Math.cos(tower.patrolAngle * 2) * 3.5,
+3.8,
+Math.sin(tower.patrolAngle * 2) * 3.5
+);
+desiredPos.copy(target.pos).add(offset);
+desiredPos.y = 3.8;
+}
+tower.pos.lerp(desiredPos, Math.min(1, dt * 2.2));
+tower.mesh.position.copy(tower.pos);
+if (target) {
+const lookPt = new THREE.Vector3(target.pos.x, tower.pos.y, target.pos.z);
+tower.mesh.userData.turret.lookAt(lookPt);
+if (tower.cooldown <= 0 && tower.pos.distanceTo(target.pos) <= stats.range + 2.5) {
+tower.cooldown = 1 / stats.fireRate;
+this.fireProjectile(tower, target, stats.damage * dmgBoost, 0x00ff88, 28);
+audio.playShoot('heli');
+}
+}
+return;
+}
+// Особая логика 5: Халк (выбегает на дорогу и таранит врагов напролом)
+if (tower.typeId === 'hulk') {
+const unit = tower.mesh.userData.hulkUnit;
+if (tower.hulkState === 'idle') {
+const target = this.findBestTarget(tower.homePos, stats.range);
+if (target && tower.cooldown <= 0) {
+tower.hulkState = 'charging';
+// Точка рывка сквозь цель дальше на 3.5 единицы
+const dir = new THREE.Vector3().subVectors(target.pos, tower.homePos).setY(0).normalize();
+tower.hulkTargetPos.copy(target.pos).addScaledVector(dir, 3.2);
+tower.hulkTargetPos.y = 0.26;
+tower.hulkHitIds.clear();
+audio.playShoot('ram');
+}
+} else if (tower.hulkState === 'charging') {
+const toDst = new THREE.Vector3().subVectors(tower.hulkTargetPos, tower.pos);
+const dist = toDst.length();
+if (dist < 0.4) {
+tower.hulkState = 'returning';
+} else {
+toDst.normalize();
+tower.pos.addScaledVector(toDst, dt * 16);
+tower.mesh.position.copy(tower.pos);
+if (unit) unit.rotation.y = Math.atan2(toDst.x, toDst.z);
+// Таранный урон всем врагам на пути
+[...this.enemies].forEach(e => {
+if (!tower.hulkHitIds.has(e.id) && e.pos.distanceTo(tower.pos) <= 1.75) {
+tower.hulkHitIds.add(e.id);
+this.damageEnemy(e, stats.damage * dmgBoost, tower);
+this.vfx.spawnExplosion(e.pos, 0x9d00ff, 8, 0.8);
+}
+});
+}
+} else if (tower.hulkState === 'returning') {
+const toHome = new THREE.Vector3().subVectors(tower.homePos, tower.pos);
+const dist = toHome.length();
+if (dist < 0.35) {
+tower.pos.copy(tower.homePos);
+tower.mesh.position.copy(tower.homePos);
+tower.hulkState = 'idle';
+tower.cooldown = 1 / stats.fireRate;
+} else {
+toHome.normalize();
+tower.pos.addScaledVector(toHome, dt * 11);
+tower.mesh.position.copy(tower.pos);
+if (unit) unit.rotation.y = Math.atan2(toHome.x, toHome.z);
+}
+}
+return;
+}
+// Стандартные башни: Оруженосец, Снайпер, Мортира, Тесла
+const target = this.findBestTarget(tower.pos, stats.range);
+if (!target) return;
+const lookPos = new THREE.Vector3(target.pos.x, tower.pos.y, target.pos.z);
+tower.mesh.userData.turret.lookAt(lookPos);
+if (tower.cooldown <= 0) {
+tower.cooldown = 1 / stats.fireRate;
+const dmg = stats.damage * dmgBoost;
+if (tower.typeId === 'squire') {
+this.fireProjectile(tower, target, dmg, 0x00f3ff, 26);
+audio.playShoot('squire');
+} else if (tower.typeId === 'sniper') {
+const muzzle = tower.pos.clone().add(new THREE.Vector3(0, 1.15, 0));
+const hitPt = target.pos.clone().add(new THREE.Vector3(0, 0.8, 0));
+this.vfx.spawnBeam(muzzle, hitPt, 0xff007f, 0.09, 0.22);
+this.damageEnemy(target, dmg, tower);
+audio.playShoot('sniper');
+} else if (tower.typeId === 'mortar') {
+this.fireMortarShell(tower, target.pos.clone(), dmg, stats.splashRadius);
+audio.playShoot('mortar');
+} else if (tower.typeId === 'tesla') {
+this.fireTeslaChain(tower, target, dmg, stats.chainCount);
+audio.playShoot('tesla');
+}
+}
+});
+// 4. Обновление снарядов
+for (let i = this.projectiles.length - 1; i >= 0; i--) {
+const proj = this.projectiles[i];
+if (proj.isMortar) {
+proj.progress += dt / proj.duration;
+const p = Math.min(1, proj.progress);
+proj.mesh.position.lerpVectors(proj.startPos, proj.targetPos, p);
+proj.mesh.position.y += Math.sin(p * Math.PI) * 5.5;
+if (p >= 1) {
+this.vfx.spawnExplosion(proj.targetPos, 0xffe600, 16, 1.1);
+this.vfx.spawnShockwave(proj.targetPos, proj.splashRadius, 0xffe600, 0.35);
+audio.playExplosion(false);
+[...this.enemies].forEach(e => {
+if (e.pos.distanceTo(proj.targetPos) <= proj.splashRadius) {
+this.damageEnemy(e, proj.damage, proj.tower);
+}
+});
+this.world.scene.remove(proj.mesh);
+this.projectiles.splice(i, 1);
+}
+} else {
+// Обычный снаряд по цели
+if (!proj.target || proj.target.hp <= 0) {
+this.world.scene.remove(proj.mesh);
+this.projectiles.splice(i, 1);
+continue;
+}
+const aimPos = proj.target.pos.clone().add(new THREE.Vector3(0, 0.8, 0));
+const dir = new THREE.Vector3().subVectors(aimPos, proj.mesh.position);
+const dist = dir.length();
+const step = proj.speed * dt;
+if (dist <= step) {
+this.damageEnemy(proj.target, proj.damage, proj.tower);
+this.world.scene.remove(proj.mesh);
+this.projectiles.splice(i, 1);
+} else {
+dir.normalize();
+proj.mesh.position.addScaledVector(dir, step);
+}
+}
+}
+}
+findBestTarget(origin, range) {
+let best = null;
+let maxWaypoint = -1;
+for (const e of this.enemies) {
+if (e.hp <= 0) continue;
+const dist = origin.distanceTo(e.pos);
+if (dist <= range) {
+if (e.waypointIdx > maxWaypoint) {
+maxWaypoint = e.waypointIdx;
+best = e;
+}
+}
+}
+return best;
+}
+fireProjectile(tower, target, damage, color, speed) {
+const mesh = new THREE.Mesh(
+new THREE.SphereGeometry(0.15, 6, 6),
+new THREE.MeshBasicMaterial({ color })
+);
+mesh.position.copy(tower.pos).add(new THREE.Vector3(0, 1.0, 0));
+this.world.scene.add(mesh);
+this.projectiles.push({
+isMortar: false,
+tower,
+target,
+damage,
+speed,
+mesh
+});
+}
+fireMortarShell(tower, targetPos, damage, splashRadius) {
+const mesh = new THREE.Mesh(
+new THREE.SphereGeometry(0.26, 8, 8),
+new THREE.MeshBasicMaterial({ color: 0xffe600 })
+);
+const startPos = tower.pos.clone().add(new THREE.Vector3(0, 1.4, 0));
+mesh.position.copy(startPos);
+this.world.scene.add(mesh);
+this.projectiles.push({
+isMortar: true,
+tower,
+startPos,
+targetPos,
+damage,
+splashRadius,
+progress: 0,
+duration: 0.72,
+mesh
+});
+}
+fireTeslaChain(tower, firstTarget, damage, chainCount) {
+const hitSet = new Set([firstTarget]);
+let current = firstTarget;
+let prevPos = tower.pos.clone().add(new THREE.Vector3(0, 2.1, 0));
+for (let i = 0; i < chainCount; i++) {
+if (!current) break;
+const currPos = current.pos.clone().add(new THREE.Vector3(0, 0.85, 0));
+this.vfx.spawnBeam(prevPos, currPos, 0x4df0ff, 0.08, 0.16);
+this.damageEnemy(current, damage * Math.pow(0.82, i), tower);
+prevPos = currPos;
+// Поиск следующей ближайшей цели для перескока молнии
+let nextTarget = null;
+let minDist = 4.6;
+for (const candidate of this.enemies) {
+if (!hitSet.has(candidate) && candidate.hp > 0) {
+const d = current.pos.distanceTo(candidate.pos);
+if (d <= minDist) {
+minDist = d;
+nextTarget = candidate;
+}
+}
+}
+if (nextTarget) {
+hitSet.add(nextTarget);
+current = nextTarget;
+} else {
+break;
+}
+}
+}
+}
+// === КОНЕЦ ЧАСТИ 3 ===
+// ==================== 9. ГЛАВНЫЙ КОНТРОЛЛЕР ИГРЫ И UI ====================
+class CyberDefenseGame {
+  constructor() {
+    this.canvas = document.getElementById('game-canvas');
+    this.settings = StorageManager.loadSettings();
+    audio.setVolumes(this.settings.sfx, this.settings.bgm);
+
+    this.world = new CyberWorld(this.canvas, this.settings.quality);
+    this.vfx = new VFXManager(this.world.scene);
+    this.combat = new CombatEngine(this.world, this.vfx, this);
+
+    // Состояние текущей партии
+    this.state = 'menu'; // 'menu' | 'playing' | 'paused' | 'gameover'
+    this.modeId = 'waves10';
+    this.mapId = 'streets';
+
+    this.tenge = GAME_CONFIG.startTenge;
+    this.lives = GAME_CONFIG.startLives;
+    this.level = 1;
+    this.wave = 0;
+    this.kills = 0;
+    this.gameSpeed = 1;
+
+    // Управление волнами
+    this.waveActive = false;
+    this.waveTimer = 5.0;
+    this.spawnQueue = [];
+    this.spawnCooldown = 0;
+
+    // Выбор игрока в HUD
+    this.selectedTowerCard = null;
+    this.selectedPlacedTower = null;
+    this.pendingAbilityId = null;
+    this.abilityCooldowns = {}; // { id: remainingSec }
+
+    // Джойстик камеры и ввод
+    this.joyVector = { x: 0, y: 0 };
+    this.raycaster = new THREE.Raycaster();
+    this.pointerDownPos = { x: 0, y: 0 };
+    this.lastPinchDist = 0;
+
+    this.initUI();
+    this.initControls();
+    this.world.buildMap(this.mapId); // фоновая карта в главном меню
+
+    this.lastTime = performance.now();
+    requestAnimationFrame((t) => this.loop(t));
+  }
+
+  // ---- Инициализация интерфейса и кнопок ----
+  initUI() {
+    // Выбор режима в главном меню
+    document.querySelectorAll('#mode-select .select-card').forEach(card => {
+      card.addEventListener('click', () => {
+        audio.init();
+        audio.playTone(520, 'sine', 0.08, 0.2);
+        document.querySelectorAll('#mode-select .select-card').forEach(c => c.classList.remove('active'));
+        card.classList.add('active');
+        this.modeId = card.dataset.mode;
+      });
+    });
+
+    // Выбор карты в главном меню
+    document.querySelectorAll('#map-select .select-card').forEach(card => {
+      card.addEventListener('click', () => {
+        audio.init();
+        audio.playTone(580, 'sine', 0.08, 0.2);
+        document.querySelectorAll('#map-select .select-card').forEach(c => c.classList.remove('active'));
+        card.classList.add('active');
+        this.mapId = card.dataset.map;
+        this.world.buildMap(this.mapId);
+      });
+    });
+
+    // Кнопка "Начать оборону"
+    document.getElementById('btn-start-game').addEventListener('click', () => {
+      audio.init();
+      audio.playBuild();
+      this.startNewGame(this.modeId, this.mapId);
+    });
+
+    // Проверка наличия сохранения
+    this.refreshContinueButton();
+    document.getElementById('btn-continue-game').addEventListener('click', () => {
+      audio.init();
+      const saved = StorageManager.loadGame();
+      if (saved) {
+        audio.playBuild();
+        this.loadSavedGame(saved);
+      }
+    });
+
+    // Рекорды
+    document.getElementById('btn-open-records').addEventListener('click', () => {
+      audio.init();
+      this.renderRecordsTable();
+      document.getElementById('records-screen').classList.remove('hidden');
+    });
+    document.getElementById('btn-close-records').addEventListener('click', () => {
+      document.getElementById('records-screen').classList.add('hidden');
+    });
+    document.getElementById('btn-clear-records').addEventListener('click', () => {
+      StorageManager.clearRecords();
+      this.renderRecordsTable();
+    });
+
+    // Настройки
+    document.getElementById('set-sfx').value = this.settings.sfx;
+    document.getElementById('set-bgm').value = this.settings.bgm;
+    document.getElementById('set-quality').value = this.settings.quality;
+    document.getElementById('set-sens').value = this.settings.sens;
+
+    document.getElementById('btn-open-settings').addEventListener('click', () => {
+      audio.init();
+      document.getElementById('settings-screen').classList.remove('hidden');
+    });
+    document.getElementById('btn-save-settings').addEventListener('click', () => {
+      this.settings = {
+        sfx: parseFloat(document.getElementById('set-sfx').value),
+        bgm: parseFloat(document.getElementById('set-bgm').value),
+        quality: document.getElementById('set-quality').value,
+        sens: parseFloat(document.getElementById('set-sens').value)
+      };
+      StorageManager.saveSettings(this.settings);
+      audio.setVolumes(this.settings.sfx, this.settings.bgm);
+      this.world.setQuality(this.settings.quality);
+      document.getElementById('settings-screen').classList.add('hidden');
+    });
+
+    // Кнопки верхнего HUD
+    document.getElementById('btn-next-wave').addEventListener('click', () => {
+      if (!this.waveActive && this.state === 'playing') {
+        this.startNextWave();
+      }
+    });
+
+    document.getElementById('btn-speed').addEventListener('click', () => {
+      this.gameSpeed = this.gameSpeed === 1 ? 2 : this.gameSpeed === 2 ? 3 : 1;
+      const btn = document.getElementById('btn-speed');
+      btn.textContent = `x${this.gameSpeed}`;
+      btn.classList.toggle('active-speed', this.gameSpeed > 1);
+    });
+
+    document.getElementById('btn-pause').addEventListener('click', () => {
+      if (this.state === 'playing') {
+        this.pauseGame();
+      }
+    });
+
+    // Меню паузы
+    document.getElementById('btn-resume').addEventListener('click', () => this.resumeGame());
+    document.getElementById('btn-restart').addEventListener('click', () => {
+      document.getElementById('pause-screen').classList.add('hidden');
+      this.startNewGame(this.modeId, this.mapId);
+    });
+    document.getElementById('btn-to-menu').addEventListener('click', () => this.returnToMenu());
+
+    // Экран конца игры
+    document.getElementById('btn-end-restart').addEventListener('click', () => {
+      document.getElementById('end-screen').classList.add('hidden');
+      this.startNewGame(this.modeId, this.mapId);
+    });
+    document.getElementById('btn-end-menu').addEventListener('click', () => {
+      document.getElementById('end-screen').classList.add('hidden');
+      this.returnToMenu();
+    });
+
+    // Кнопки инспектора выбранной башни
+    document.getElementById('btn-insp-upgrade').addEventListener('click', () => {
+      if (this.selectedPlacedTower) {
+        this.combat.upgradeTower(this.selectedPlacedTower);
+        this.updateInspectorUI();
+        this.updateHUD();
+        this.autoSave();
+      }
+    });
+
+    document.getElementById('btn-insp-sell').addEventListener('click', () => {
+      if (this.selectedPlacedTower) {
+        this.combat.sellTower(this.selectedPlacedTower);
+        this.deselectPlacedTower();
+        this.updateHUD();
+        this.autoSave();
+      }
+    });
+
+    document.getElementById('btn-insp-close').addEventListener('click', () => {
+      this.deselectPlacedTower();
+    });
+
+    this.buildBottomPanels();
+  }
+
+  buildBottomPanels() {
+    // Карточки 6 башен
+    const towerRow = document.getElementById('tower-cards-row');
+    towerRow.innerHTML = '';
+    Object.values(GAME_CONFIG.towers).forEach(t => {
+      const card = document.createElement('div');
+      card.className = 'tower-card';
+      card.dataset.tower = t.id;
+      card.innerHTML = `
+        <div class="card-icon">${t.icon}</div>
+        <div class="card-name">${t.name}</div>
+        <div class="card-cost">${t.cost}₸</div>
+      `;
+      card.addEventListener('click', () => {
+        audio.init();
+        this.pendingAbilityId = null;
+        this.deselectPlacedTower();
+
+        if (this.selectedTowerCard === t.id) {
+          this.selectedTowerCard = null;
+        } else {
+          this.selectedTowerCard = t.id;
+          // Если выбран вертолёт — сразу покупаем и запускаем в воздух
+          if (t.id === 'heli') {
+            if (this.tenge >= t.cost) {
+              this.spendTenge(t.cost);
+              this.combat.createTower('heli');
+              audio.playBuild();
+              this.showBanner('ШТУРМОВОЙ ВЕРТОЛЁТ В ВОЗДУХЕ!');
+              this.selectedTowerCard = null;
+              this.autoSave();
+            } else {
+              this.showBanner('НЕДОСТАТОЧНО ТЕНГЕ!');
+              this.selectedTowerCard = null;
+            }
+          } else {
+            this.showBanner(`ВЫБЕРИТЕ ПЛАТФОРМУ: ${t.fullName.toUpperCase()}`);
+          }
+        }
+        this.updateHUD();
+      });
+      towerRow.appendChild(card);
+    });
+
+    // Карточки 5 спецспособностей
+    const abilRow = document.getElementById('ability-cards-row');
+    abilRow.innerHTML = '';
+    GAME_CONFIG.abilities.forEach(ab => {
+      const card = document.createElement('div');
+      card.className = 'ability-card locked';
+      card.dataset.ability = ab.id;
+      card.innerHTML = `
+        <div class="card-icon">${ab.icon}</div>
+        <div class="card-name">${ab.name}</div>
+        <div class="card-cost">Ур.${ab.unlockLvl} | ${ab.cost}₸</div>
+        <div class="cd-overlay hidden">0с</div>
+      `;
+      card.addEventListener('click', () => this.onAbilityCardClick(ab));
+      abilRow.appendChild(card);
+    });
+  }
+
+  onAbilityCardClick(ab) {
+    if (this.state !== 'playing') return;
+    if (this.level < ab.unlockLvl) {
+      this.showBanner(`ОТКРОЕТСЯ НА ${ab.unlockLvl} УРОВНЕ!`);
+      return;
+    }
+    if ((this.abilityCooldowns[ab.id] || 0) > 0) {
+      this.showBanner('СПОСОБНОСТЬ ПЕРЕЗАРЯЖАЕТСЯ!');
+      return;
+    }
+    if (this.tenge < ab.cost) {
+      this.showBanner('НЕДОСТАТОЧНО ТЕНГЕ!');
+      return;
+    }
+
+    this.selectedTowerCard = null;
+    this.deselectPlacedTower();
+
+    if (ab.needsTarget) {
+      this.pendingAbilityId = this.pendingAbilityId === ab.id ? null : ab.id;
+      if (this.pendingAbilityId) {
+        this.showBanner(`УКАЖИТЕ ЦЕЛЬ НА КАРТЕ: ${ab.name.toUpperCase()}`);
+      }
+      this.updateHUD();
+    } else {
+      this.spendTenge(ab.cost);
+      this.abilityCooldowns[ab.id] = ab.cooldown;
+this.combat.triggerAbility(ab.id);
+this.showBanner(АКТИВИРОВАНО: ${ab.name.toUpperCase()}!);
+this.updateHUD();
+}
+}
+// ---- Управление камерой, джойстик и Raycaster ----
+initControls() {
+// 1. Виртуальный джойстик справа для вращения/наклона камеры
+const joyZone = document.getElementById('camera-joystick-zone');
+const joyKnob = document.getElementById('camera-joystick-knob');
+let joyTouchId = null;
+const handleJoyMove = (clientX, clientY) => {
+const rect = joyZone.getBoundingClientRect();
+const cx = rect.left + rect.width / 2;
+const cy = rect.top + rect.height / 2;
+const maxR = rect.width * 0.36;
+let dx = clientX - cx;
+let dy = clientY - cy;
+const dist = Math.hypot(dx, dy);
+if (dist > maxR) {
+dx = (dx / dist) * maxR;
+dy = (dy / dist) * maxR;
+}
+joyKnob.style.transform = translate(${dx}px, ${dy}px);
+this.joyVector.x = dx / maxR;
+this.joyVector.y = dy / maxR;
+};
+const resetJoy = () => {
+joyTouchId = null;
+joyKnob.style.transform = 'translate(0px, 0px)';
+this.joyVector.x = 0;
+this.joyVector.y = 0;
+};
+joyZone.addEventListener('touchstart', (e) => {
+e.preventDefault();
+const t = e.changedTouches[0];
+joyTouchId = t.identifier;
+handleJoyMove(t.clientX, t.clientY);
+}, { passive: false });
+joyZone.addEventListener('touchmove', (e) => {
+e.preventDefault();
+for (const t of e.changedTouches) {
+if (t.identifier === joyTouchId) {
+handleJoyMove(t.clientX, t.clientY);
+}
+}
+}, { passive: false });
+joyZone.addEventListener('touchend', (e) => {
+for (const t of e.changedTouches) {
+if (t.identifier === joyTouchId) resetJoy();
+}
+});
+// Поддержка мыши для джойстика на ПК
+let joyMouseDown = false;
+joyZone.addEventListener('mousedown', (e) => {
+joyMouseDown = true;
+handleJoyMove(e.clientX, e.clientY);
+});
+window.addEventListener('mousemove', (e) => {
+if (joyMouseDown) handleJoyMove(e.clientX, e.clientY);
+});
+window.addEventListener('mouseup', () => {
+if (joyMouseDown) {
+joyMouseDown = false;
+resetJoy();
+}
+});
+// 2. Взаимодействие с 3D-канвасом (тап/клик по платформам, зум, правая кнопка мыши)
+let isRightDrag = false;
+let lastMouse = { x: 0, y: 0 };
+this.canvas.addEventListener('mousedown', (e) => {
+this.pointerDownPos = { x: e.clientX, y: e.clientY };
+if (e.button === 2 || e.button === 1) {
+isRightDrag = true;
+lastMouse = { x: e.clientX, y: e.clientY };
+}
+});
+window.addEventListener('mousemove', (e) => {
+if (isRightDrag) {
+const dx = e.clientX - lastMouse.x;
+const dy = e.clientY - lastMouse.y;
+lastMouse = { x: e.clientX, y: e.clientY };
+this.world.rotateCamera(dx * 0.006 * this.settings.sens, dy * 0.005 * this.settings.sens);
+}
+});
+window.addEventListener('mouseup', (e) => {
+if (e.button === 2 || e.button === 1) {
+isRightDrag = false;
+return;
+}
+if (e.button === 0 && this.state === 'playing') {
+const moveDist = Math.hypot(e.clientX - this.pointerDownPos.x, e.clientY - this.pointerDownPos.y);
+if (moveDist < 10) {
+this.handleCanvasTap(e.clientX, e.clientY);
+}
+}
+});
+this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+// Зум колёсиком мыши
+this.canvas.addEventListener('wheel', (e) => {
+e.preventDefault();
+this.world.zoomCamera(e.deltaY * 0.02);
+}, { passive: false });
+// Тач-события по 3D-сцене (тап и щипок двумя пальцами для зума)
+this.canvas.addEventListener('touchstart', (e) => {
+if (e.touches.length === 1) {
+this.pointerDownPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+} else if (e.touches.length === 2) {
+this.lastPinchDist = Math.hypot(
+e.touches[0].clientX - e.touches[1].clientX,
+e.touches[0].clientY - e.touches[1].clientY
+);
+}
+}, { passive: true });
+this.canvas.addEventListener('touchmove', (e) => {
+if (e.touches.length === 2) {
+const dist = Math.hypot(
+e.touches[0].clientX - e.touches[1].clientX,
+e.touches[0].clientY - e.touches[1].clientY
+);
+const delta = (this.lastPinchDist - dist) * 0.08;
+this.world.zoomCamera(delta);
+this.lastPinchDist = dist;
+}
+}, { passive: true });
+this.canvas.addEventListener('touchend', (e) => {
+if (e.changedTouches.length === 1 && this.state === 'playing') {
+const t = e.changedTouches[0];
+const moveDist = Math.hypot(t.clientX - this.pointerDownPos.x, t.clientY - this.pointerDownPos.y);
+if (moveDist < 14) {
+this.handleCanvasTap(t.clientX, t.clientY);
+}
+}
+});
+}
+handleCanvasTap(clientX, clientY) {
+const rect = this.canvas.getBoundingClientRect();
+const ndc = new THREE.Vector2(
+((clientX - rect.left) / rect.width) * 2 - 1,
+-((clientY - rect.top) / rect.height) * 2 + 1
+);
+this.raycaster.setFromCamera(ndc, this.world.camera);
+// 1. Если ожидается выбор точки для способности (Орбитальный удар / Чёрная дыра)
+if (this.pendingAbilityId) {
+const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const hitPoint = new THREE.Vector3();
+if (this.raycaster.ray.intersectPlane(groundPlane, hitPoint)) {
+const ab = GAME_CONFIG.abilities.find(a => a.id === this.pendingAbilityId);
+if (ab && this.tenge >= ab.cost) {
+this.spendTenge(ab.cost);
+this.abilityCooldowns[ab.id] = ab.cooldown;
+this.combat.triggerAbility(ab.id, hitPoint);
+this.showBanner(${ab.name.toUpperCase()} НАНЕСЁН!);
+}
+}
+this.pendingAbilityId = null;
+this.updateHUD();
+return;
+}
+// 2. Проверяем попадание по платформам
+const padMeshes = this.world.platforms.map(p => p.pad);
+const hits = this.raycaster.intersectObjects(padMeshes, false);
+if (hits.length > 0) {
+const hitPad = hits[0].object;
+const platIdx = this.world.platforms.findIndex(p => p.pad === hitPad);
+const plat = this.world.platforms[platIdx];
+if (!plat) return;
+// Если платформа занята башней -> открываем инспектор апгрейда/продажи
+if (plat.occupied && plat.tower) {
+this.selectedTowerCard = null;
+this.selectPlacedTower(plat.tower);
+this.updateHUD();
+return;
+}
+// Если платформа свободна и выбрана башня для постройки
+if (!plat.occupied && this.selectedTowerCard) {
+const cfg = GAME_CONFIG.towers[this.selectedTowerCard];
+if (this.tenge >= cfg.cost) {
+this.spendTenge(cfg.cost);
+const newTower = this.combat.createTower(this.selectedTowerCard, platIdx);
+audio.playBuild();
+this.vfx.spawnShockwave(plat.pos, 1.8, cfg.color, 0.3);
+this.selectPlacedTower(newTower);
+this.selectedTowerCard = null;
+this.autoSave();
+} else {
+this.showBanner('НЕДОСТАТОЧНО ТЕНГЕ ДЛЯ ПОСТРОЙКИ!');
+}
+this.updateHUD();
+return;
+}
+}
+// 3. Проверяем клик по летающему вертолёту
+const heliTowers = this.combat.towers.filter(t => t.typeId === 'heli');
+for (const h of heliTowers) {
+const hHits = this.raycaster.intersectObject(h.mesh, true);
+if (hHits.length > 0) {
+this.selectedTowerCard = null;
+this.selectPlacedTower(h);
+this.updateHUD();
+return;
+}
+}
+// Клик в пустое место снимает выделение
+this.deselectPlacedTower();
+}
+selectPlacedTower(tower) {
+this.selectedPlacedTower = tower;
+const stats = this.combat.getTowerStats(tower);
+this.combat.showRangeRing(tower.homePos, stats.range);
+this.updateInspectorUI();
+document.getElementById('tower-inspector').classList.remove('hidden');
+}
+deselectPlacedTower() {
+this.selectedPlacedTower = null;
+this.combat.hideRangeRing();
+document.getElementById('tower-inspector').classList.add('hidden');
+}
+updateInspectorUI() {
+const t = this.selectedPlacedTower;
+if (!t) return;
+const cfg = GAME_CONFIG.towers[t.typeId];
+const stats = this.combat.getTowerStats(t);
+const upgCost = this.combat.getUpgradeCost(t.typeId, t.level);
+const sellVal = Math.round(t.totalSpent * GAME_CONFIG.sellRefundRatio);
+document.getElementById('insp-name').textContent = cfg.name;
+document.getElementById('insp-lvl').textContent = Ур. ${t.level}/5;
+document.getElementById('insp-dmg').textContent = stats.damage;
+document.getElementById('insp-rng').textContent = stats.range;
+document.getElementById('insp-spd').textContent = ${stats.fireRate}/с;
+document.getElementById('insp-kills').textContent = t.kills;
+const btnUpg = document.getElementById('btn-insp-upgrade');
+if (t.level >= 5) {
+btnUpg.textContent = 'МАКС. УРОВЕНЬ';
+btnUpg.disabled = true;
+} else {
+btnUpg.textContent = АПГРЕЙД (${upgCost}₸);
+btnUpg.disabled = this.tenge < upgCost;
+}
+document.getElementById('btn-insp-sell').textContent = ПРОДАТЬ (${sellVal}₸);
+}
+// ---- Старт, Пауза, Сохранения, Волны ----
+startNewGame(modeId, mapId) {
+this.modeId = modeId;
+this.mapId = mapId;
+this.combat.reset();
+this.vfx.clear();
+this.world.buildMap(mapId);
+this.tenge = GAME_CONFIG.startTenge;
+this.lives = GAME_CONFIG.startLives;
+this.level = 1;
+this.wave = 0;
+this.kills = 0;
+this.gameSpeed = 1;
+this.waveActive = false;
+this.waveTimer = 5.0;
+this.spawnQueue = [];
+this.abilityCooldowns = {};
+this.selectedTowerCard = null;
+this.deselectPlacedTower();
+document.getElementById('btn-speed').textContent = 'x1';
+document.getElementById('btn-speed').classList.remove('active-speed');
+document.getElementById('main-menu').classList.add('hidden');
+document.getElementById('hud-top').classList.remove('hidden');
+document.getElementById('hud-bottom').classList.remove('hidden');
+document.getElementById('camera-joystick-zone').classList.remove('hidden');
+this.state = 'playing';
+this.updateHUD();
+this.showBanner('ОБОРОНА ЯДРА «ТЕНГРИ» АКТИВИРОВАНА');
+this.autoSave();
+}
+loadSavedGame(saved) {
+this.startNewGame(saved.modeId, saved.mapId);
+this.tenge = saved.tenge;
+this.lives = saved.lives;
+this.level = saved.level;
+this.wave = saved.wave;
+this.kills = saved.kills || 0;
+if (Array.isArray(saved.towers)) {
+saved.towers.forEach(tData => {
+this.combat.createTower(tData.typeId, tData.platformIndex, tData.level, tData.kills || 0);
+});
+}
+this.updateHUD();
+this.showBanner(ЗАГРУЖЕНА ВОЛНА ${this.wave});
+}
+autoSave() {
+if (this.state !== 'playing' && this.state !== 'paused') return;
+const payload = {
+modeId: this.modeId,
+mapId: this.mapId,
+tenge: this.tenge,
+lives: this.lives,
+level: this.level,
+wave: this.wave,
+kills: this.kills,
+towers: this.combat.towers.map(t => ({
+typeId: t.typeId,
+platformIndex: t.platformIndex,
+level: t.level,
+kills: t.kills
+}))
+};
+StorageManager.saveGame(payload);
+this.refreshContinueButton();
+}
+refreshContinueButton() {
+const saved = StorageManager.loadGame();
+const btn = document.getElementById('btn-continue-game');
+if (saved) {
+btn.classList.remove('hidden');
+btn.textContent = ↻ ПРОДОЛЖИТЬ (ВОЛНА ${saved.wave});
+} else {
+btn.classList.add('hidden');
+}
+}
+pauseGame() {
+this.state = 'paused';
+this.autoSave();
+document.getElementById('pause-screen').classList.remove('hidden');
+}
+resumeGame() {
+document.getElementById('pause-screen').classList.add('hidden');
+this.state = 'playing';
+this.lastTime = performance.now();
+}
+returnToMenu() {
+this.state = 'menu';
+this.deselectPlacedTower();
+document.getElementById('pause-screen').classList.add('hidden');
+document.getElementById('hud-top').classList.add('hidden');
+document.getElementById('hud-bottom').classList.add('hidden');
+document.getElementById('camera-joystick-zone').classList.add('hidden');
+document.getElementById('main-menu').classList.remove('hidden');
+this.refreshContinueButton();
+}
+startNextWave() {
+this.wave++;
+this.waveActive = true;
+this.spawnQueue = WaveGenerator.generateWaveQueue(this.wave, this.modeId);
+this.spawnCooldown = 0.2;
+const hasBoss = this.spawnQueue.includes('boss');
+if (hasBoss) {
+this.showBanner(⚠️ ВНИМАНИЕ! ВОЛНА ${this.wave}: ДОКТОР ДУМ НАСТУПАЕТ!);
+audio.playTone(110, 'sawtooth', 0.8, 0.5, 45);
+} else {
+this.showBanner(ВОЛНА ${this.wave} НАЧАЛАСЬ);
+}
+this.updateHUD();
+}
+onWaveCompleted() {
+this.waveActive = false;
+this.waveTimer = 6.0;
+// Награда за волну в тенге
+const waveBonus = 60 + this.wave * 15;
+this.addTenge(waveBonus);
+// Повышение уровня игрока (открывает спецспособности до 6 уровня)
+if (this.level < GAME_CONFIG.maxPlayerLevel) {
+const nextLvl = Math.min(GAME_CONFIG.maxPlayerLevel, 1 + Math.floor(this.wave / 2));
+if (nextLvl > this.level) {
+this.level = nextLvl;
+const unlocked = GAME_CONFIG.abilities.find(a => a.unlockLvl === this.level);
+if (unlocked) {
+this.showBanner(НОВЫЙ УРОВЕНЬ ${this.level}! ОТКРЫТО: ${unlocked.name.toUpperCase()});
+audio.playUpgrade();
+}
+}
+}
+const mode = GAME_CONFIG.modes[this.modeId];
+StorageManager.saveRecord({
+mode: mode.name,
+map: this.getMapName(this.mapId),
+wave: this.wave,
+kills: this.kills,
+won: false
+});
+// Проверка победы в конечных режимах
+if (this.modeId !== 'endless' && this.wave >= mode.maxWaves) {
+this.endGame(true);
+return;
+}
+this.autoSave();
+this.updateHUD();
+}
+onEnemyKilled(enemy) {
+this.kills++;
+this.addTenge(enemy.reward);
+this.updateHUD();
+}
+addTenge(amount) {
+this.tenge += amount;
+if (this.selectedPlacedTower) this.updateInspectorUI();
+}
+spendTenge(amount) {
+this.tenge = Math.max(0, this.tenge - amount);
+if (this.selectedPlacedTower) this.updateInspectorUI();
+}
+damageBase(amount) {
+this.lives = Math.max(0, this.lives - amount);
+audio.playTone(130, 'sawtooth', 0.35, 0.5, 50);
+this.showBanner(ЯДРО «ТЕНГРИ» ПОВРЕЖДЕНО (-${amount} ЖИЗНЕЙ)!);
+this.updateHUD();
+if (this.lives <= 0) {
+this.endGame(false);
+}
+}
+endGame(isVictory) {
+this.state = 'gameover';
+StorageManager.clearSave();
+this.refreshContinueButton();
+const mode = GAME_CONFIG.modes[this.modeId];
+StorageManager.saveRecord({
+mode: mode.name,
+map: this.getMapName(this.mapId),
+wave: this.wave,
+kills: this.kills,
+won: isVictory
+});
+const titleEl = document.getElementById('end-title');
+const descEl = document.getElementById('end-desc');
+if (isVictory) {
+titleEl.textContent = 'ПОБЕДА! НЕО-АЛМАТЫ СПАСЁН!';
+titleEl.style.color = 'var(--green)';
+descEl.textContent = Армия корпорации «Дум Индастриз» разгромлена! Пройдено волн: ${this.wave}. Уничтожено врагов: ${this.kills}.;
+audio.playVictory();
+} else {
+titleEl.textContent = 'ПОРАЖЕНИЕ! ЯДРО РАЗРУШЕНО';
+titleEl.style.color = 'var(--red)';
+descEl.textContent = Энергореактор «Тенгри» пал на волне ${this.wave}. Уничтожено врагов: ${this.kills}.;
+audio.playDefeat();
+}
+document.getElementById('end-screen').classList.remove('hidden');
+}
+getMapName(id) {
+if (id === 'streets') return 'Неоновые улицы';
+if (id === 'industrial') return 'Промзона';
+return 'Ядро Тенгри';
+}
+renderRecordsTable() {
+const tbody = document.getElementById('records-body');
+const records = StorageManager.getRecords();
+if (records.length === 0) {
+tbody.innerHTML = 'Пока нет записей в архиве';
+return;
+}
+tbody.innerHTML = records.map(r => `
+\({r.mode} / \){r.map}
+${r.wave}${r.kills}${r.won ? 'ПОБЕДА' : 'ОБОРОНА'}`).join('');
+}
+showBanner(text) {
+const el = document.getElementById('banner-notify');
+el.textContent = text;
+el.classList.add('show');
+clearTimeout(this.bannerTimeout);
+this.bannerTimeout = setTimeout(() => el.classList.remove('show'), 2600);
+}
+updateHUD() {
+document.getElementById('hud-tenge').textContent = this.tenge;
+document.getElementById('hud-lives').textContent = this.lives;
+document.getElementById('hud-level').textContent = this.level;
+const mode = GAME_CONFIG.modes[this.modeId];
+const maxW = mode.maxWaves === Infinity ? '∞' : mode.maxWaves;
+document.getElementById('hud-wave').textContent = ${this.wave}/${maxW};
+const timerPill = document.getElementById('hud-timer-pill');
+const nextBtn = document.getElementById('btn-next-wave');
+if (this.waveActive) {
+timerPill.classList.add('hidden');
+nextBtn.classList.add('hidden');
+} else {
+timerPill.classList.remove('hidden');
+nextBtn.classList.remove('hidden');
+document.getElementById('hud-timer').textContent = ${Math.max(0, this.waveTimer).toFixed(1)}с;
+}
+// Обновление карточек башен
+document.querySelectorAll('#tower-cards-row .tower-card').forEach(card => {
+const id = card.dataset.tower;
+const cfg = GAME_CONFIG.towers[id];
+card.classList.toggle('selected', this.selectedTowerCard === id);
+card.classList.toggle('cant-afford', this.tenge < cfg.cost);
+});
+// Обновление карточек способностей
+document.querySelectorAll('#ability-cards-row .ability-card').forEach(card => {
+const id = card.dataset.ability;
+const ab = GAME_CONFIG.abilities.find(a => a.id === id);
+const locked = this.level < ab.unlockLvl;
+const cd = this.abilityCooldowns[id] || 0;
+card.classList.toggle('locked', locked);
+card.classList.toggle('active-target', this.pendingAbilityId === id);
+const overlay = card.querySelector('.cd-overlay');
+if (!locked && cd > 0) {
+overlay.classList.remove('hidden');
+overlay.textContent = ${Math.ceil(cd)}с;
+} else {
+overlay.classList.add('hidden');
+}
+});
+}
+// ---- Основной игровой цикл ----
+loop(now) {
+requestAnimationFrame((t) => this.loop(t));
+const rawDt = Math.min(0.05, (now - this.lastTime) / 1000);
+this.lastTime = now;
+const elapsedSec = now * 0.001;
+// Вращение камеры виртуальным джойстиком
+if (Math.abs(this.joyVector.x) > 0.05 || Math.abs(this.joyVector.y) > 0.05) {
+this.world.rotateCamera(
+this.joyVector.x * rawDt * 2.1 * this.settings.sens,
+this.joyVector.y * rawDt * 1.4 * this.settings.sens
+);
+}
+if (this.state === 'menu') {
+// Плавный облёт камеры в главном меню
+this.world.rotateCamera(-rawDt * 0.14, 0);
+this.world.animateEnvironment(rawDt, elapsedSec, false);
+this.world.renderer.render(this.world.scene, this.world.camera);
+return;
+}
+if (this.state === 'playing') {
+const dt = rawDt * this.gameSpeed;
+// Кулдауны способностей
+let hudDirty = false;
+for (const ab of GAME_CONFIG.abilities) {
+if ((this.abilityCooldowns[ab.id] || 0) > 0) {
+this.abilityCooldowns[ab.id] = Math.max(0, this.abilityCooldowns[ab.id] - dt);
+hudDirty = true;
+}
+}
+// Логика волн и спавна
+if (!this.waveActive) {
+this.waveTimer -= dt;
+hudDirty = true;
+if (this.waveTimer <= 0) {
+this.startNextWave();
+}
+} else {
+if (this.spawnQueue.length > 0) {
+this.spawnCooldown -= dt;
+if (this.spawnCooldown <= 0) {
+const nextEnemyType = this.spawnQueue.shift();
+this.combat.spawnEnemy(nextEnemyType, this.wave);
+// Интервал между врагами уменьшается на поздних волнах
+this.spawnCooldown = Math.max(0.32, 1.05 - this.wave * 0.02);
+}
+} else if (this.combat.enemies.length === 0) {
+this.onWaveCompleted();
+}
+}
+this.combat.update(dt);
+this.vfx.update(dt);
+this.world.animateEnvironment(dt, elapsedSec, this.combat.shieldTimer > 0);
+if (hudDirty) this.updateHUD();
+}
+this.world.renderer.render(this.world.scene, this.world.camera);
+}
+}
+// Запуск приложения после загрузки DOM
+window.addEventListener('DOMContentLoaded', () => {
+window.game = new CyberDefenseGame();
+});
